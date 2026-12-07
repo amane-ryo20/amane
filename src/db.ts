@@ -1,43 +1,61 @@
 // SQLite 데이터베이스 (Node 내장 node:sqlite 사용, 따로 설치할 것 없음)
-// 알람, 레벨 포인트, 크레딧을 프로젝트 루트의 arona.db 에 저장해요.
+// 알람, 레벨 포인트, 크레딧을 프로젝트 루트의 amane.db 에 저장해요.
 // 바뀐 내용은 그 자리에서 바로 한 줄씩 기록되기 때문에, 봇이 갑자기 꺼져도 잃어버리지 않아요.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 const ROOT = path.join(__dirname, '..');
-const DB_FILE = path.join(ROOT, 'arona.db');
-const LOCK_FILE = path.join(ROOT, 'arona.pid');
+const DB_FILE = path.join(ROOT, 'amane.db');
+const LOCK_FILE = path.join(ROOT, 'amane.pid');
+// 예전 이름으로 켜져 있는 봇도 중복 실행으로 잡아요.
+const OLD_LOCK_FILES = ['arona.pid'].map((f) => path.join(ROOT, f));
 
-// 예전 이름(plana.db)으로 저장된 데이터가 남아 있으면 새 이름으로 옮겨요. (DB 를 처음 열 때 한 번)
-const OLD_DB_FILE = path.join(ROOT, 'plana.db');
+// 예전 이름(arona.db, plana.db)으로 저장된 데이터가 남아 있으면 새 이름으로 옮겨요. (DB 를 처음 열 때 한 번)
+const OLD_DB_FILES = ['arona.db', 'plana.db'].map((f) => path.join(ROOT, f));
 function renameOldDb(): void {
-  if (fs.existsSync(DB_FILE) || !fs.existsSync(OLD_DB_FILE)) return;
+  if (fs.existsSync(DB_FILE)) return;
+  const old = OLD_DB_FILES.find((f) => fs.existsSync(f));
+  if (!old) return;
   for (const suffix of ['', '-wal', '-shm']) {
-    if (fs.existsSync(OLD_DB_FILE + suffix)) fs.renameSync(OLD_DB_FILE + suffix, DB_FILE + suffix);
+    if (fs.existsSync(old + suffix)) fs.renameSync(old + suffix, DB_FILE + suffix);
   }
-  console.log('plana.db 를 arona.db 로 이름을 바꿨어요.');
+  console.log(`${path.basename(old)} 를 amane.db 로 이름을 바꿨어요.`);
 }
 
 // ───────────────────────── 중복 실행 방지 ─────────────────────────
 // 봇이 두 개 동시에 켜져 있으면 알람이 두 번 울리거나, 지운 알람이 되살아나는 문제가 생겨요.
 function acquireLock(): void {
-  try {
-    const pid = Number(fs.readFileSync(LOCK_FILE, 'utf8'));
-    if (pid && pid !== process.pid) {
+  for (const file of [LOCK_FILE, ...OLD_LOCK_FILES]) {
+    let pid = 0;
+    try {
+      pid = Number(fs.readFileSync(file, 'utf8'));
+    } catch {
+      continue; // 잠금 파일이 없어요.
+    }
+    if (!pid || pid === process.pid) continue;
+    let alive = false;
+    try {
+      process.kill(pid, 0); // 살아 있는 프로세스인지 확인만 해요 (종료하지 않음)
+      alive = true;
+    } catch {
+      // 이미 꺼진 프로세스의 흔적이에요.
+    }
+    if (alive) {
+      console.error(
+        `이미 다른 봇이 실행 중이에요 (PID ${pid}). 먼저 그 봇을 끈 뒤 다시 실행해 주세요.\n` +
+          `실행 중인 봇이 없는데도 이 메시지가 나오면 ${file} 파일을 지워 주세요.`,
+      );
+      process.exit(1);
+    }
+    // 예전 이름의 흔적은 치워요.
+    if (file !== LOCK_FILE) {
       try {
-        process.kill(pid, 0); // 살아 있는 프로세스인지 확인만 해요 (종료하지 않음)
-        console.error(
-          `이미 다른 봇이 실행 중이에요 (PID ${pid}). 먼저 그 봇을 끈 뒤 다시 실행해 주세요.\n` +
-            `실행 중인 봇이 없는데도 이 메시지가 나오면 ${LOCK_FILE} 파일을 지워 주세요.`,
-        );
-        process.exit(1);
+        fs.unlinkSync(file);
       } catch {
-        // 이미 꺼진 프로세스의 흔적이에요. 그냥 넘어가요.
+        /* 무시 */
       }
     }
-  } catch {
-    // 잠금 파일이 없어요.
   }
   fs.writeFileSync(LOCK_FILE, String(process.pid));
   // Ctrl+C 로 꺼도 아래 'exit' 정리가 실행되도록 해요.
@@ -190,7 +208,7 @@ export function migrateJson<T>(fileName: string, importFn: (data: T) => void): v
     const data = JSON.parse(fs.readFileSync(file, 'utf8')) as T;
     transaction(() => importFn(data));
     fs.renameSync(file, file + '.migrated');
-    console.log(`${fileName} 을(를) arona.db 로 옮겼어요. (원본은 ${fileName}.migrated)`);
+    console.log(`${fileName} 을(를) amane.db 로 옮겼어요. (원본은 ${fileName}.migrated)`);
   } catch (err) {
     console.error(`${fileName} 옮기기 실패:`, err instanceof Error ? err.message : err);
   }

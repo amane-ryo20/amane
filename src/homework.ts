@@ -2,7 +2,7 @@
 //   /숙제생성   : 창에 한 줄에 하나씩 항목을 적어 내 체크리스트를 만들어요.
 //   /숙제수정 : 만든 체크리스트에 항목을 추가 / 삭제 / 변경해요.
 //   /숙제         : 내 체크리스트를 띄워요.
-// 항목은 선생님별로 arona.db 에 저장되고, 완료 여부는 버튼의 customId 안에 담아 둬요.
+// 항목은 선생님별로 amane.db 에 저장되고, 완료 여부는 버튼의 customId 안에 담아 둬요.
 // customId 형식: hw|<주인 유저ID>|<완료 비트마스크>|<누른 항목 번호 또는 r(초기화)>
 import {
   ActionRowBuilder,
@@ -67,16 +67,16 @@ export function render(ownerId: string, items: string[], mask: number): Checklis
 
   let footer = `진행 상황: ${done} / ${items.length}`;
   if (done === items.length) {
-    footer += '\n모든 숙제를 끝내셨어요! 선생님, 오늘도 정말 수고 많으셨어요. 아로나는 선생님이 정말 자랑스러워요!';
+    footer += '\n모든 숙제를 완료하셨습니다. 수고하셨습니다, 선생님.';
   } else if (done === 0) {
-    footer += '\n아직 시작 전이에요. 천천히, 하나씩 해나가요!';
+    footer += '\n아직 시작하지 않았습니다. 하나씩 진행하십시오.';
   } else {
-    footer += '\n좋아요, 잘하고 계세요! 남은 숙제도 조금만 더 힘내요, 선생님!';
+    footer += '\n순조롭게 진행 중입니다. 남은 숙제도 마무리해 주십시오, 선생님.';
   }
 
   const content =
-    `<@${ownerId}>선생님, ${todayText()} 숙제 체크리스트예요. ` +
-    `끝낸 항목은 아래 번호 버튼을 눌러 완료로 바꿔 주세요. 잘못 눌렀다면 한 번 더 누르면 돼요!\n\n` +
+    `<@${ownerId}>선생님, ${todayText()} 숙제 체크리스트입니다. ` +
+    `완료한 항목은 아래 번호 버튼을 눌러 완료로 표시해 주십시오. 잘못 누른 경우 한 번 더 누르면 취소됩니다.\n\n` +
     `${lines.join('\n')}\n\n${footer}`;
 
   // 버튼: 한 줄에 5개씩 번호 버튼, 마지막 줄에 초기화 버튼
@@ -108,7 +108,7 @@ export function render(ownerId: string, items: string[], mask: number): Checklis
 
 const listText = (items: string[]): string => items.map((t, i) => `${i + 1}. ${t}`).join('\n');
 
-const NO_LIST = '선생님, 아직 숙제 체크리스트가 없어요. 먼저 /숙제생성 로 만들어 주세요!';
+const NO_LIST = '선생님, 아직 숙제 체크리스트가 없습니다. 먼저 /숙제생성 으로 생성해 주십시오.';
 
 // ───────────────────────── /숙제 ─────────────────────────
 /** 내 체크리스트를 전부 미완료 상태로 공개 메시지로 띄워요. */
@@ -139,7 +139,7 @@ export async function openCreateModal(interaction: ChatInputCommandInteraction) 
 
   const modal = new ModalBuilder()
     .setCustomId(MODAL_ID)
-    .setTitle(existing ? '숙제 체크리스트 새로 만들기 (기존 것은 바뀌어요)' : '숙제 체크리스트 만들기')
+    .setTitle(existing ? '숙제 체크리스트 새로 만들기 (기존 항목 대체)' : '숙제 체크리스트 만들기')
     .addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
 
   return interaction.showModal(modal);
@@ -157,16 +157,16 @@ export async function handleModal(interaction: ModalSubmitInteraction): Promise<
 
   const problem =
     items.length === 0
-      ? '항목이 하나도 없어요.'
+      ? '항목이 하나도 없습니다.'
       : items.length > MAX_ITEMS
-        ? `항목이 ${items.length}개예요. 최대 ${MAX_ITEMS}개까지만 만들 수 있어요.`
+        ? `항목이 ${items.length}개입니다. 최대 ${MAX_ITEMS}개까지 생성할 수 있습니다.`
         : items.some((t) => t.length > MAX_ITEM_LENGTH)
-          ? `${MAX_ITEM_LENGTH}자보다 긴 줄이 있어요: "${items.find((t) => t.length > MAX_ITEM_LENGTH)!.slice(0, 30)}…"`
+          ? `${MAX_ITEM_LENGTH}자를 초과하는 줄이 있습니다: "${items.find((t) => t.length > MAX_ITEM_LENGTH)!.slice(0, 30)}…"`
           : null;
 
   if (problem) {
     await interaction.reply({
-      content: `선생님, 저장하지 못했어요. ${problem}\n다시 /숙제생성 로 시도해 주세요.`,
+      content: `선생님, 저장하지 못했습니다. ${problem}\n/숙제생성 으로 다시 시도해 주십시오.`,
       flags: MessageFlags.Ephemeral,
     });
     return true;
@@ -174,7 +174,7 @@ export async function handleModal(interaction: ModalSubmitInteraction): Promise<
 
   setItems(interaction.user.id, items);
   await interaction.reply({
-    content: `숙제 체크리스트를 만들었어요! (${items.length}개)\n${listText(items)}\n\n이제 /숙제 로 띄울 수 있어요.`,
+    content: `숙제 체크리스트를 생성했습니다. (${items.length}개)\n${listText(items)}\n\n이제 /숙제 로 표시할 수 있습니다.`,
     flags: MessageFlags.Ephemeral,
   });
   return true;
@@ -193,31 +193,31 @@ export async function edit(interaction: ChatInputCommandInteraction) {
   if (sub === '추가') {
     const text = interaction.options.getString('항목', true).trim();
     const position = interaction.options.getInteger('위치');
-    if (!text) return fail('추가할 내용을 적어 주세요.');
-    if (items.length >= MAX_ITEMS) return fail(`항목은 최대 ${MAX_ITEMS}개까지예요. 먼저 하나를 지워 주세요.`);
+    if (!text) return fail('추가할 내용을 입력해 주십시오.');
+    if (items.length >= MAX_ITEMS) return fail(`항목은 최대 ${MAX_ITEMS}개까지입니다. 먼저 하나를 삭제해 주십시오.`);
 
     const at = position ? Math.min(Math.max(position, 1), items.length + 1) - 1 : items.length;
     items.splice(at, 0, text);
-    done = `${at + 1}번에 "${text}" 을(를) 추가했어요.`;
+    done = `${at + 1}번에 "${text}" 을(를) 추가했습니다.`;
   } else {
     const n = interaction.options.getInteger('번호', true);
-    if (n < 1 || n > items.length) return fail(`${n}번 항목이 없어요. 1 ~ ${items.length} 중에서 골라 주세요.`);
+    if (n < 1 || n > items.length) return fail(`${n}번 항목이 없습니다. 1 ~ ${items.length} 중에서 선택하십시오.`);
 
     if (sub === '삭제') {
       const [removed] = items.splice(n - 1, 1);
-      done = `${n}번 "${removed}" 을(를) 지웠어요.`;
+      done = `${n}번 "${removed}" 을(를) 삭제했습니다.`;
     } else {
       const text = interaction.options.getString('내용', true).trim();
-      if (!text) return fail('바꿀 내용을 적어 주세요.');
+      if (!text) return fail('변경할 내용을 입력해 주십시오.');
       const before = items[n - 1];
       items[n - 1] = text;
-      done = `${n}번을 "${before}" → "${text}" 로 바꿨어요.`;
+      done = `${n}번을 "${before}" → "${text}" 로 변경했습니다.`;
     }
   }
 
   setItems(userId, items);
   return interaction.reply({
-    content: `${done}\n\n지금 체크리스트 (${items.length}개)\n${items.length ? listText(items) : '(비어 있어요)'}`,
+    content: `${done}\n\n현재 체크리스트 (${items.length}개)\n${items.length ? listText(items) : '(비어 있음)'}`,
     flags: MessageFlags.Ephemeral,
   });
 }
@@ -242,7 +242,7 @@ export async function handleButton(interaction: ButtonInteraction): Promise<bool
 
   if (interaction.user.id !== ownerId) {
     await interaction.reply({
-      content: `이 체크리스트는 <@${ownerId}>선생님의 거예요. 선생님만의 체크리스트가 필요하시면 /숙제생성 를 입력해 주세요!`,
+      content: `이 체크리스트는 <@${ownerId}>선생님의 것입니다. 선생님의 체크리스트가 필요하시면 /숙제생성 을 입력해 주십시오.`,
       allowedMentions: { parse: [] },
       flags: MessageFlags.Ephemeral, // 다른 사람이 눌렀을 때의 안내만 본인에게만 보입니다.
     });

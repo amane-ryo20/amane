@@ -50,7 +50,7 @@ const noMention = { parse: [] as [] };
 // ───────────────────────── 알람 발송 ─────────────────────────
 async function fire(alarm: Alarm): Promise<void> {
   // 알람을 만든 유저만 멘션 (@everyone, 역할 멘션 등은 차단)
-  const content = ` <@${alarm.userId}>선생님, ${alarm.message}할 시간이에요!`;
+  const content = ` <@${alarm.userId}>선생님, ${alarm.message}할 시간입니다.`;
   const allowedMentions = { parse: [] as [], users: [alarm.userId] };
 
   try {
@@ -61,7 +61,7 @@ async function fire(alarm: Alarm): Promise<void> {
     console.error(`[${alarm.id}] 채널 전송 실패, DM으로 대체:`, errMsg(err));
     try {
       const user = await client.users.fetch(alarm.userId);
-      await user.send(`선생님, ${alarm.message}할 시간이에요!\n(채널에 메시지를 보낼 수 없어서 DM으로 보냈어요.)`);
+      await user.send(`선생님, ${alarm.message}할 시간입니다.\n(채널에 메시지를 보낼 수 없어 DM으로 전송했습니다.)`);
     } catch (e) {
       console.error(`[${alarm.id}] DM 전송도 실패:`, errMsg(e));
     }
@@ -139,7 +139,7 @@ client.on('interactionCreate', async (interaction) => {
       if (choices.length === 0) {
         return interaction.respond([
           {
-            name: mine.length === 0 ? '등록된 알람이 없어요' : '일치하는 알람이 없어요',
+            name: mine.length === 0 ? '등록된 알람이 없습니다' : '일치하는 알람이 없습니다',
             value: '__none__',
           },
         ]);
@@ -156,15 +156,15 @@ client.on('interactionCreate', async (interaction) => {
     if (await tts.handleCommand(interaction)) return;
 
     if (interaction.commandName === '핑') {
-      await interaction.reply({ content: '선생님, 확인하고 있어요. 잠시만 기다려 주세요!' });
+      await interaction.reply({ content: '확인 중입니다. 잠시 기다려 주십시오, 선생님.' });
       const sent = await interaction.fetchReply();
       const roundTrip = sent.createdTimestamp - interaction.createdTimestamp;
       const ws = client.ws.ping;
       return interaction.editReply({
         content:
-          `<@${interaction.user.id}>선생님, 확인했어요! ` +
+          `<@${interaction.user.id}>선생님, 확인했습니다. ` +
           `명령어 응답 속도는 ${roundTrip}ms, ` +
-          `디스코드 서버와의 연결 지연은 ${ws >= 0 ? `${ws}ms` : '아직 측정 중'}이에요.`,
+          `디스코드 서버와의 연결 지연은 ${ws >= 0 ? `${ws}ms` : '아직 측정 중'}입니다.`,
         allowedMentions: noMention,
       });
     }
@@ -254,13 +254,13 @@ client.on('interactionCreate', async (interaction) => {
       if (time === null) {
         return interaction.reply({
           content:
-            '선생님, 시각 형식이 올바르지 않거나 이미 지난 시각이에요... 이렇게 입력해 주세요!\n' +
+            '선생님, 시각 형식이 올바르지 않거나 이미 지난 시각입니다. 다음과 같이 입력해 주십시오.\n' +
             '예) `14:30` 또는 `2026-12-25 09:00`',
         });
       }
       if (store.listByUser(interaction.user.id).length >= MAX_ALARMS_PER_USER) {
         return interaction.reply({
-          content: `선생님, 알람은 최대 ${MAX_ALARMS_PER_USER}개까지만 만들 수 있어요!`,
+          content: `선생님, 알람은 최대 ${MAX_ALARMS_PER_USER}개까지 등록할 수 있습니다.`,
         });
       }
 
@@ -274,7 +274,7 @@ client.on('interactionCreate', async (interaction) => {
       });
 
       return interaction.reply({
-        content: `기억해 둘게요, <@${interaction.user.id}>선생님! 그 시각이 되면 아로나가 꼭 알려드릴게요.`,
+        content: `알람을 등록했습니다, <@${interaction.user.id}>선생님. 지정하신 시각에 아마네가 알려드리겠습니다.`,
         allowedMentions: noMention,
       });
     }
@@ -282,14 +282,14 @@ client.on('interactionCreate', async (interaction) => {
     if (interaction.commandName === '알람목록') {
       const list = store.listByUser(interaction.user.id);
       if (list.length === 0) {
-        return interaction.reply({ content: '설정된 알람이 없어요, 선생님.' });
+        return interaction.reply({ content: '설정된 알람이 없습니다, 선생님.' });
       }
       const lines = list.map(
         (a) =>
           `• \`${a.id}\` ${ts(a.time)}${a.repeat ? ' (매일 반복)' : ''}\n  <#${a.channelId}> · ${a.message}`,
       );
       return interaction.reply({
-        content: `<@${interaction.user.id}>선생님의 알람은 ${list.length}개예요.\n${lines.join('\n')}`.slice(0, 2000),
+        content: `<@${interaction.user.id}>선생님의 알람은 ${list.length}개입니다.\n${lines.join('\n')}`.slice(0, 2000),
         allowedMentions: noMention,
       });
     }
@@ -299,8 +299,8 @@ client.on('interactionCreate', async (interaction) => {
       const removed = id === '__none__' ? null : store.remove(id, interaction.user.id);
       return interaction.reply({
         content: removed
-          ? `알겠어요, 선생님! 알람 \`${removed.id}\` 을(를) 지웠어요. (${removed.message})`
-          : '앗, 해당 알람을 찾을 수 없어요. 선생님이 만든 알람만 지울 수 있어요.',
+          ? `알람 \`${removed.id}\` 을(를) 삭제했습니다, 선생님. (${removed.message})`
+          : '해당 알람을 찾을 수 없습니다. 선생님이 등록한 알람만 삭제할 수 있습니다.',
         allowedMentions: noMention,
       });
     }
@@ -308,7 +308,7 @@ client.on('interactionCreate', async (interaction) => {
     console.error(err);
     if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
       interaction
-        .reply({ content: '앗, 문제가 생겼어요. 잠시 후에 다시 시도해 주세요, 선생님.' })
+        .reply({ content: '오류가 발생했습니다. 잠시 후 다시 시도해 주십시오, 선생님.' })
         .catch(() => {});
     }
   }

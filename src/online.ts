@@ -150,7 +150,7 @@ async function sendReports(client: Client, date: string): Promise<void> {
       const title = `${mm}월 ${dd}일 접속 시간`;
 
       if (!list.length) {
-        await channel.send({ content: `**${title}**\n어제는 온라인이었던 선생님이 없었어요.` });
+        await channel.send({ content: `**${title}**\n어제 온라인 상태였던 선생님은 없습니다.` });
         continue;
       }
 
@@ -196,35 +196,35 @@ function scheduleMidnight(client: Client): void {
 /** /접속시간채널 채널아이디:<ID 또는 '해제'> (관리자 전용) */
 export async function setChannel(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-    return interaction.reply({ content: '관리자만 쓸 수 있는 명령어예요, 선생님.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '관리자만 사용할 수 있는 명령어입니다, 선생님.', flags: MessageFlags.Ephemeral });
   }
 
   const guildId = interaction.guildId!;
   const input = interaction.options.getString('채널아이디', true).trim();
   if (input === '해제') {
     setReportChannel(guildId, null);
-    return interaction.reply({ content: '이제 접속 시간을 올리지 않을게요. (기록은 계속해요)' });
+    return interaction.reply({ content: '이제 접속 시간을 게시하지 않겠습니다. (기록은 계속됩니다)' });
   }
 
   const id = input.replace(/[<#>]/g, '');
   const channel = /^\d{15,25}$/.test(id) ? await interaction.guild!.channels.fetch(id).catch(() => null) : null;
   if (!channel || channel.type === ChannelType.GuildCategory || !channel.isSendable()) {
     return interaction.reply({
-      content: '선생님, 이 서버에서 그 ID의 채팅 채널을 찾지 못했어요. 채널 우클릭 > ID 복사로 다시 넣어 주세요.',
+      content: '선생님, 이 서버에서 해당 ID의 채팅 채널을 찾지 못했습니다. 채널 우클릭 > ID 복사로 다시 입력해 주십시오.',
       flags: MessageFlags.Ephemeral,
     });
   }
   const me = interaction.guild!.members.me;
   if (me && !channel.permissionsFor(me).has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
     return interaction.reply({
-      content: `선생님, 아로나가 <#${channel.id}> 에 메시지(임베드)를 보낼 권한이 없어요. 권한을 먼저 확인해 주세요.`,
+      content: `선생님, 아마네에게 <#${channel.id}> 에 메시지(임베드)를 보낼 권한이 없습니다. 권한을 먼저 확인해 주십시오.`,
       flags: MessageFlags.Ephemeral,
     });
   }
 
   setReportChannel(guildId, channel.id);
   return interaction.reply({
-    content: `매일 00:00 에 전날 접속 시간을 <#${channel.id}> 에 올릴게요! (온라인 · 방해 금지 상태만 세요)`,
+    content: `매일 00:00 에 전날 접속 시간을 <#${channel.id}> 에 게시하겠습니다. (온라인 · 방해 금지 상태만 집계합니다)`,
   });
 }
 

@@ -1,5 +1,5 @@
 // 레벨링: 채팅 1번 = 1포인트, 음성 채널에 1분 있을 때마다 1포인트.
-// 레벨이 오르면 크레딧을 받아요. 포인트와 크레딧은 arona.db (SQLite) 에 서버별로 저장해요.
+// 레벨이 오르면 크레딧을 받아요. 포인트와 크레딧은 amane.db (SQLite) 에 서버별로 저장해요.
 import {
   ChannelType,
   EmbedBuilder,
@@ -154,10 +154,10 @@ async function announce(guild: Guild, fallback: SendableChannels | null, userId:
   if (!channel) return;
 
   const rewardText =
-    up.reward > 0 ? ` 보상으로 **${up.reward} ${CURRENCY}** 을(를) 드렸어요. (보유: ${up.credits} ${CURRENCY})` : '';
+    up.reward > 0 ? ` 보상으로 **${up.reward} ${CURRENCY}** 을(를) 지급했습니다. (보유: ${up.credits} ${CURRENCY})` : '';
   await channel
     .send({
-      content: `축하드려요, <@${userId}>선생님! 레벨 **${up.level}** 이 되셨어요!${rewardText}`,
+      content: `축하드립니다, <@${userId}>선생님. 레벨 **${up.level}** 에 도달하셨습니다.${rewardText}`,
       allowedMentions: { parse: [], users: [userId] },
     })
     .catch((err) => console.error('레벨업 안내 실패:', err instanceof Error ? err.message : err));
@@ -200,7 +200,7 @@ const isAdmin = (interaction: ChatInputCommandInteraction): boolean =>
   !!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
 
 const adminOnly = (interaction: ChatInputCommandInteraction) =>
-  interaction.reply({ content: '선생님, 이 명령어는 관리자만 쓸 수 있어요.', flags: MessageFlags.Ephemeral });
+  interaction.reply({ content: '선생님, 이 명령어는 관리자만 사용할 수 있습니다.', flags: MessageFlags.Ephemeral });
 
 export async function showLevel(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const user = interaction.options.getUser('선생님') ?? interaction.user;
@@ -217,13 +217,13 @@ export async function showLevel(interaction: ChatInputCommandInteraction): Promi
       [
         `**레벨 ${level}** · 서버 ${rank}위`,
         `${bar} ${current} / ${need}`,
-        gap === null ? '지금 서버 1위예요!' : `바로 위 선생님까지 **${gap}포인트** 남았어요.`,
+        gap === null ? '현재 서버 1위입니다.' : `바로 위 선생님까지 **${gap}포인트** 남았습니다.`,
         `누적 포인트: **${m.points}**`,
         `보유 ${CURRENCY}: **${m.credits}**`,
         // 이미 보상을 받은 레벨이면 다시 주지 않으니, 실제로 받을 양을 보여 줘요.
         level + 1 > m.rewarded_level
           ? `다음 레벨 보상: ${rewardFor(level + 1)} ${CURRENCY}`
-          : `다음 레벨 보상: 없음 (레벨 ${m.rewarded_level + 1}부터 다시 받아요)`,
+          : `다음 레벨 보상: 없음 (레벨 ${m.rewarded_level + 1}부터 다시 지급됩니다)`,
         `레벨업 알림: ${m.notify ? '켜짐' : '꺼짐'}`,
       ].join('\n'),
     )
@@ -236,7 +236,7 @@ export async function showCredits(interaction: ChatInputCommandInteraction): Pro
   const user = interaction.options.getUser('선생님') ?? interaction.user;
   const m = getMember(interaction.guildId!, user.id);
   return interaction.reply({
-    content: `<@${user.id}>선생님의 ${CURRENCY}은(는) **${m.credits}** 이에요.`,
+    content: `<@${user.id}>선생님의 ${CURRENCY}은(는) **${m.credits}** 입니다.`,
     allowedMentions: { parse: [] },
   });
 }
@@ -247,7 +247,7 @@ export async function showRanking(interaction: ChatInputCommandInteraction): Pro
     .all(interaction.guildId!) as unknown as { user_id: string; points: number }[];
 
   if (top.length === 0) {
-    return interaction.reply({ content: '아직 포인트를 모은 선생님이 없어요.' });
+    return interaction.reply({ content: '아직 포인트를 모은 선생님이 없습니다.' });
   }
 
   // 각 순위마다 바로 위 사람과의 차이를 보여 줘서 "따라잡을 수 있겠다" 싶게 해요.
@@ -260,7 +260,7 @@ export async function showRanking(interaction: ChatInputCommandInteraction): Pro
   const me = getMember(interaction.guildId!, interaction.user.id);
   const { rank, gap } = rankInfo(interaction.guildId!, me.points);
   if (rank > top.length && me.points > 0) {
-    lines.push('', `선생님은 지금 **${rank}위** 예요. 바로 위까지 ${gap}포인트!`);
+    lines.push('', `선생님은 현재 **${rank}위** 입니다. 바로 위까지 ${gap}포인트 남았습니다.`);
   }
 
   const embed = new EmbedBuilder().setTitle('레벨 순위').setDescription(lines.join('\n')).setColor('#5BC0EB');
@@ -275,8 +275,8 @@ export async function setNotify(interaction: ChatInputCommandInteraction): Promi
   putMember(interaction.guildId!, interaction.user.id, m);
   return interaction.reply({
     content: on
-      ? '알겠어요, 선생님! 레벨이 오르면 다시 알려드릴게요.'
-      : '알겠어요, 선생님! 이제 레벨이 올라도 조용히 있을게요. (크레딧은 그대로 받아요)',
+      ? '알겠습니다, 선생님. 레벨이 오르면 다시 알려드리겠습니다.'
+      : '알겠습니다, 선생님. 이제 레벨이 올라도 알리지 않겠습니다. (크레딧은 그대로 지급됩니다)',
     flags: MessageFlags.Ephemeral,
   });
 }
@@ -288,7 +288,7 @@ export async function setLevelChannel(interaction: ChatInputCommandInteraction):
   const input = interaction.options.getString('채널아이디', true).trim();
   if (input === '해제') {
     setSetting(interaction.guildId!, 'level_channel_id', null);
-    return interaction.reply({ content: '레벨업 안내 채널 고정을 해제했어요. 이제 레벨이 오른 곳에 알려드릴게요.' });
+    return interaction.reply({ content: '레벨업 안내 채널 고정을 해제했습니다. 이제 레벨이 오른 곳에 알려드리겠습니다.' });
   }
 
   // 채널 ID 숫자만, 또는 <#123> 형태 모두 받아요.
@@ -297,20 +297,20 @@ export async function setLevelChannel(interaction: ChatInputCommandInteraction):
 
   if (!channel || channel.type === ChannelType.GuildCategory || !channel.isSendable()) {
     return interaction.reply({
-      content: '선생님, 이 서버에서 그 ID의 채팅 채널을 찾지 못했어요. 채널 우클릭 > ID 복사로 다시 넣어 주세요.',
+      content: '선생님, 이 서버에서 해당 ID의 채팅 채널을 찾지 못했습니다. 채널 우클릭 > ID 복사로 다시 입력해 주십시오.',
       flags: MessageFlags.Ephemeral,
     });
   }
   const me = interaction.guild!.members.me;
   if (me && !channel.permissionsFor(me).has(PermissionFlagsBits.SendMessages)) {
     return interaction.reply({
-      content: `선생님, 아로나가 <#${channel.id}> 에 메시지를 보낼 권한이 없어요. 권한을 먼저 확인해 주세요.`,
+      content: `선생님, 아마네에게 <#${channel.id}> 에 메시지를 보낼 권한이 없습니다. 권한을 먼저 확인해 주십시오.`,
       flags: MessageFlags.Ephemeral,
     });
   }
 
   setSetting(interaction.guildId!, 'level_channel_id', channel.id);
-  return interaction.reply({ content: `앞으로 레벨업 안내는 <#${channel.id}> 에만 보낼게요!` });
+  return interaction.reply({ content: `앞으로 레벨업 안내는 <#${channel.id}> 에만 보내겠습니다.` });
 }
 
 /**
@@ -340,7 +340,7 @@ export async function resetLevels(interaction: ChatInputCommandInteraction): Pro
     const user = interaction.options.getUser('선생님', true);
     const before = resetPoints(guildId, user.id);
     return interaction.reply({
-      content: `<@${user.id}>선생님의 레벨을 초기화했어요. (레벨 ${levelInfo(before).level}, ${before}포인트 → 0)`,
+      content: `<@${user.id}>선생님의 레벨을 초기화했습니다. (레벨 ${levelInfo(before).level}, ${before}포인트 → 0)`,
       allowedMentions: { parse: [] },
     });
   }
@@ -350,7 +350,7 @@ export async function resetLevels(interaction: ChatInputCommandInteraction): Pro
       'UPDATE members SET points = 0, rewarded_level = 0 WHERE guild_id = ? AND (points > 0 OR rewarded_level > 0)',
     )
     .run(guildId);
-  return interaction.reply({ content: `이 서버의 모든 선생님(${changes}명)의 레벨을 초기화했어요.` });
+  return interaction.reply({ content: `이 서버의 모든 선생님(${changes}명)의 레벨을 초기화했습니다.` });
 }
 
 // ───────────────────────── 등록 ─────────────────────────

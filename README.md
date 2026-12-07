@@ -1,6 +1,6 @@
-# 아로나 봇 (알람 + 숙제 + 음악 + 서버 로그)
+# 아마네 봇 (알람 + 숙제 + 음악 + 서버 로그)
 
-기존 알람 봇에 [evobot](https://github.com/eritislami/evobot) 의 코드를 참고하여 명령어와 모든 대사를 한국어 아로나 말투로 바꾼 TypeScript 프로젝트예요.
+기존 알람 봇에 [evobot](https://github.com/eritislami/evobot) 의 코드를 참고하여 명령어와 모든 대사를 한국어 아마네 하십시오체로 바꾼 TypeScript 프로젝트예요.
 
 ## 명령어
 ### 알람, 숙제, 기타
@@ -67,6 +67,6 @@
 - `src/music/` : 음악 기능
   - `commands/` 음악 명령어, `structs/` 곡/재생목록/대기열, `registry.ts` 명령어 등록과 쿨다운/권한 확인
 - `locales/ko.json` : 음악 기능의 모든 대사 (말투를 바꾸고 싶으면 여기만 고치면 돼요)
-- `arona.db` : 알람/레벨/크레딧 저장 (SQLite, Node 내장). 예전 `alarms.json`, `levels.json` 은 첫 실행 때 자동으로 옮겨지고 `.migrated` 로 이름이 바뀌어요.
-- `arona.pid` : 봇 중복 실행 방지용 파일 (봇이 켜져 있는 동안만 있어요)
+- `amane.db` : 알람/레벨/크레딧 저장 (SQLite, Node 내장). 예전 `alarms.json`, `levels.json` 은 첫 실행 때 자동으로 옮겨지고 `.migrated` 로 이름이 바뀌어요.
+- `amane.pid` : 봇 중복 실행 방지용 파일 (봇이 켜져 있는 동안만 있어요)
 - `npm run typecheck` : 타입 검사만 실행

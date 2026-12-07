@@ -1,5 +1,5 @@
 // 어록 기능
-// - 메시지 우클릭 > 앱 > "어록 저장" : 그 메시지를 보낸 선생님과 함께 arona.db 에 저장해요.
+// - 메시지 우클릭 > 앱 > "어록 저장" : 그 메시지를 보낸 선생님과 함께 amane.db 에 저장해요.
 // - /어록 선생님:(선택) 어록:(자동완성) : 저장된 어록을 띄워요. 어록을 안 고르면 무작위로 골라요.
 import {
   type AutocompleteInteraction,
@@ -35,13 +35,13 @@ export async function save(interaction: MessageContextMenuCommandInteraction): P
 
   if (!content) {
     return interaction.reply({
-      content: '선생님, 글자가 없는 메시지는 어록으로 저장할 수 없어요.',
+      content: '선생님, 텍스트가 없는 메시지는 어록으로 저장할 수 없습니다.',
       flags: MessageFlags.Ephemeral,
     });
   }
   if (content.length > MAX_LENGTH) {
     return interaction.reply({
-      content: `선생님, 어록은 ${MAX_LENGTH}자까지만 저장할 수 있어요.`,
+      content: `선생님, 어록은 ${MAX_LENGTH}자까지 저장할 수 있습니다.`,
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -64,11 +64,11 @@ export async function save(interaction: MessageContextMenuCommandInteraction): P
     );
 
   if (result.changes === 0) {
-    return interaction.reply({ content: '선생님, 이 메시지는 이미 어록에 있어요!', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '선생님, 이 메시지는 이미 어록에 저장되어 있습니다.', flags: MessageFlags.Ephemeral });
   }
 
   return interaction.reply({
-    content: `<@${msg.author.id}>선생님의 어록을 저장했어요!\n> ${preview(content, 300)}`,
+    content: `<@${msg.author.id}>선생님의 어록을 저장했습니다.\n> ${preview(content, 300)}`,
     allowedMentions: noMention,
   });
 }
@@ -97,8 +97,8 @@ export async function show(interaction: ChatInputCommandInteraction): Promise<un
   if (!quote) {
     return interaction.reply({
       content: user
-        ? `<@${user.id}>선생님의 어록은 아직 없어요. 메시지를 우클릭 > 앱 > **${SAVE_MENU_NAME}** 으로 저장해 주세요!`
-        : `저장된 어록이 아직 없어요. 메시지를 우클릭 > 앱 > **${SAVE_MENU_NAME}** 으로 저장해 주세요!`,
+        ? `<@${user.id}>선생님의 어록은 아직 없습니다. 메시지를 우클릭 > 앱 > **${SAVE_MENU_NAME}** 으로 저장해 주십시오.`
+        : `저장된 어록이 아직 없습니다. 메시지를 우클릭 > 앱 > **${SAVE_MENU_NAME}** 으로 저장해 주십시오.`,
       allowedMentions: noMention,
     });
   }
@@ -148,7 +148,7 @@ export async function autocomplete(interaction: AutocompleteInteraction): Promis
   ) as unknown as { id: number; content: string }[];
 
   if (rows.length === 0) {
-    await interaction.respond([{ name: focused ? '일치하는 어록이 없어요' : '저장된 어록이 없어요', value: NONE }]);
+    await interaction.respond([{ name: focused ? '일치하는 어록이 없습니다' : '저장된 어록이 없습니다', value: NONE }]);
     return;
   }
   await interaction.respond(rows.map((r) => ({ name: preview(r.content, 100), value: String(r.id) })));

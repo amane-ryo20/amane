@@ -102,20 +102,20 @@ export async function writeReview(interaction: ChatInputCommandInteraction): Pro
   const content = raw.replace(/\s+/g, ' ').trim();
 
   if (target.id === interaction.user.id) {
-    return interaction.reply({ content: '선생님, 자기 자신에게는 후기를 남길 수 없어요!', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '선생님, 자기 자신에게는 후기를 남길 수 없습니다.', flags: MessageFlags.Ephemeral });
   }
   if (target.bot) {
-    return interaction.reply({ content: '봇에게는 후기를 남길 수 없어요, 선생님.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '봇에게는 후기를 남길 수 없습니다, 선생님.', flags: MessageFlags.Ephemeral });
   }
   if (!content) {
-    return interaction.reply({ content: '후기 내용을 적어 주세요, 선생님.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '후기 내용을 입력해 주십시오, 선생님.', flags: MessageFlags.Ephemeral });
   }
 
   const edited = upsertReview(interaction.guildId!, target.id, interaction.user.id, content.slice(0, MAX_REVIEW_LENGTH));
   return interaction.reply({
     content: edited
-      ? `<@${target.id}> 선생님에게 남긴 후기를 고쳤어요!`
-      : `<@${target.id}> 선생님에게 후기를 남겼어요! \`/프로필\` 에서 볼 수 있어요.`,
+      ? `<@${target.id}> 선생님에게 남긴 후기를 수정했습니다.`
+      : `<@${target.id}> 선생님에게 후기를 남겼습니다. \`/프로필\` 에서 확인할 수 있습니다.`,
     allowedMentions: noMention,
   });
 }
@@ -127,7 +127,7 @@ export async function removeReview(interaction: ChatInputCommandInteraction): Pr
 
   if (author.id !== interaction.user.id && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {
     return interaction.reply({
-      content: '다른 선생님이 쓴 후기는 "메시지 관리" 권한이 있어야 지울 수 있어요.',
+      content: '다른 선생님이 작성한 후기는 "메시지 관리" 권한이 있어야 삭제할 수 있습니다.',
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -137,8 +137,8 @@ export async function removeReview(interaction: ChatInputCommandInteraction): Pr
     return interaction.reply({
       content:
         author.id === interaction.user.id
-          ? `<@${target.id}> 선생님에게 남긴 후기가 없어요.`
-          : `<@${author.id}> 선생님이 <@${target.id}> 선생님에게 남긴 후기가 없어요.`,
+          ? `<@${target.id}> 선생님에게 남긴 후기가 없습니다.`
+          : `<@${author.id}> 선생님이 <@${target.id}> 선생님에게 남긴 후기가 없습니다.`,
       allowedMentions: noMention,
       flags: MessageFlags.Ephemeral,
     });
@@ -147,8 +147,8 @@ export async function removeReview(interaction: ChatInputCommandInteraction): Pr
   return interaction.reply({
     content:
       author.id === interaction.user.id
-        ? `<@${target.id}> 선생님에게 남긴 후기를 지웠어요.`
-        : `<@${author.id}> 선생님이 <@${target.id}> 선생님에게 남긴 후기를 지웠어요.`,
+        ? `<@${target.id}> 선생님에게 남긴 후기를 삭제했습니다.`
+        : `<@${author.id}> 선생님이 <@${target.id}> 선생님에게 남긴 후기를 삭제했습니다.`,
     allowedMentions: noMention,
   });
 }
@@ -190,7 +190,7 @@ export async function buildProfileEmbed(
       lines.push(`**역할** · ${shown}${roles.length > 10 ? ` 외 ${roles.length - 10}개` : ''}`);
     }
   } else {
-    lines.push('지금은 이 서버에 없는 선생님이에요.');
+    lines.push('현재 이 서버에 없는 선생님입니다.');
   }
 
   if (!user.bot) {
@@ -202,7 +202,7 @@ export async function buildProfileEmbed(
   const { list, total } = reviewsOf(guildId, user.id);
   lines.push('');
   if (!list.length) {
-    lines.push('-# 아직 받은 후기가 없어요.');
+    lines.push('-# 아직 받은 후기가 없습니다.');
   } else {
     lines.push(`-# 받은 후기 ${total}개${total > list.length ? ` · 최근 ${list.length}개` : ''}`);
     for (const r of list) {

@@ -159,7 +159,7 @@ export function register(client: Client): void {
       {
         name: '내용',
         value: msg.partial || msg.content == null
-          ? '(봇이 켜지기 전의 메시지라 내용을 알 수 없어요)'
+          ? '(봇이 켜지기 전의 메시지이므로 내용을 확인할 수 없습니다)'
           : cut(msg.content),
       },
     );
@@ -206,7 +206,7 @@ export function register(client: Client): void {
       {
         name: '수정 전',
         value: oldMsg.partial || oldMsg.content == null
-          ? '(봇이 켜지기 전의 메시지라 알 수 없어요)'
+          ? '(봇이 켜지기 전의 메시지이므로 확인할 수 없습니다)'
           : cut(oldMsg.content),
       },
       { name: '수정 후', value: cut(newMsg.content) },

@@ -48,7 +48,7 @@ const MODEL_OPTION = '모델';
 export const ttsCommandData = [
   new SlashCommandBuilder()
     .setName(CMD.setModel)
-    .setDescription('내 채팅을 읽어 줄 Fish Audio 음성 모델을 정해요.')
+    .setDescription('내 채팅을 읽어 줄 Fish Audio 음성 모델을 설정합니다.')
     .setContexts(InteractionContextType.Guild)
     .addStringOption((o) =>
       o
@@ -60,19 +60,19 @@ export const ttsCommandData = [
     ),
   new SlashCommandBuilder()
     .setName(CMD.getModel)
-    .setDescription('지금 설정된 내 음성 모델을 확인해요.')
+    .setDescription('현재 설정된 내 음성 모델을 확인합니다.')
     .setContexts(InteractionContextType.Guild),
   new SlashCommandBuilder()
     .setName(CMD.skip)
-    .setDescription('지금 읽고 있는 TTS 를 건너뛰어요.')
+    .setDescription('현재 읽고 있는 TTS 를 건너뜁니다.')
     .setContexts(InteractionContextType.Guild),
   new SlashCommandBuilder()
     .setName(CMD.leave)
-    .setDescription('내 음성 모델 설정을 지워서 TTS 를 그만 써요.')
+    .setDescription('내 음성 모델 설정을 삭제하여 TTS 사용을 중지합니다.')
     .setContexts(InteractionContextType.Guild),
 ].map((c) => c.toJSON());
 
-// ───────────────────────── 음성 모델 저장 (arona.db) ─────────────────────────
+// ───────────────────────── 음성 모델 저장 (amane.db) ─────────────────────────
 let tableReady = false;
 function db() {
   const d = getDb();
@@ -284,7 +284,7 @@ export async function handleCommand(interaction: ChatInputCommandInteraction): P
   if (!(Object.values(CMD) as string[]).includes(name)) return false;
 
   if ((name === CMD.setModel || name === CMD.getModel) && !fishApiKey()) {
-    await interaction.reply('선생님, TTS 기능이 아직 설정되지 않았어요. (.env 에 FISH_AUDIO_API_KEY 가 필요해요)');
+    await interaction.reply('선생님, TTS 기능이 아직 설정되지 않았습니다. (.env 에 FISH_AUDIO_API_KEY 가 필요합니다)');
     return true;
   }
 
@@ -294,10 +294,10 @@ export async function handleCommand(interaction: ChatInputCommandInteraction): P
     try {
       const title = await getModelTitle(model);
       setUserModel(interaction.user.id, model);
-      await interaction.editReply(`알겠어요, 선생님! 이제 \`${title}\` 목소리로 읽어 드릴게요.`);
+      await interaction.editReply(`알겠습니다, 선생님. 이제 \`${title}\` 목소리로 읽어 드리겠습니다.`);
     } catch (error) {
       console.error('[TTS] 음성 모델 조회 또는 저장 실패:', error instanceof Error ? error.message : error);
-      await interaction.editReply('앗, 음성 모델을 찾지 못했어요. reference ID 를 확인하고 다시 시도해 주세요, 선생님.');
+      await interaction.editReply('음성 모델을 찾지 못했습니다. reference ID 를 확인하고 다시 시도해 주십시오, 선생님.');
     }
     return true;
   }
@@ -305,39 +305,39 @@ export async function handleCommand(interaction: ChatInputCommandInteraction): P
   if (name === CMD.getModel) {
     const model = getUserModel(interaction.user.id);
     if (!model) {
-      await interaction.reply(`설정된 음성 모델이 없어요, 선생님. \`/${CMD.setModel}\` 로 먼저 정해 주세요!`);
+      await interaction.reply(`설정된 음성 모델이 없습니다, 선생님. \`/${CMD.setModel}\` 로 먼저 설정해 주십시오.`);
       return true;
     }
     await interaction.deferReply();
     try {
       const title = await getModelTitle(model);
-      await interaction.editReply(`선생님의 지금 음성 모델은 \`${title}\` 이에요.`);
+      await interaction.editReply(`선생님의 현재 음성 모델은 \`${title}\` 입니다.`);
     } catch (error) {
       console.error('[TTS] 음성 모델 이름 조회 실패:', error instanceof Error ? error.message : error);
-      await interaction.editReply('음성 모델 이름을 불러오지 못했어요. 모델이 지워졌거나 접근 권한이 없을 수 있어요.');
+      await interaction.editReply('음성 모델 이름을 불러오지 못했습니다. 모델이 삭제되었거나 접근 권한이 없을 수 있습니다.');
     }
     return true;
   }
 
   if (name === CMD.leave) {
     if (!deleteUserModel(interaction.user.id)) {
-      await interaction.reply('선생님은 등록된 음성 모델이 없어요.');
+      await interaction.reply('선생님은 등록된 음성 모델이 없습니다.');
       return true;
     }
     await interaction.reply(
-      `음성 모델 설정을 지웠어요, 선생님. 이제 채팅을 읽지 않을게요. (다시 쓰려면 \`/${CMD.setModel}\`)`,
+      `음성 모델 설정을 삭제했습니다, 선생님. 이제 채팅을 읽지 않겠습니다. (다시 사용하려면 \`/${CMD.setModel}\`)`,
     );
     return true;
   }
 
   if (!interaction.guildId) {
-    await interaction.reply('서버에서만 쓸 수 있는 명령어예요.');
+    await interaction.reply('서버에서만 사용할 수 있는 명령어입니다.');
     return true;
   }
 
   // tts건너뛰기
   const skipped = skipCurrentSpeech(interaction.guildId);
-  await interaction.reply(skipped ? '지금 읽던 TTS 를 건너뛰었어요, 선생님.' : '지금 읽고 있는 TTS 가 없어요, 선생님.');
+  await interaction.reply(skipped ? '읽던 TTS 를 건너뛰었습니다, 선생님.' : '현재 읽고 있는 TTS 가 없습니다, 선생님.');
   return true;
 }
 

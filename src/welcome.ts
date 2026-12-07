@@ -1,4 +1,4 @@
-// 입장/퇴장 안내: 사람이 들어오거나 나가면 정해 둔 채널에 @everyone 과 함께 그 사람의 프로필을 올려요.
+// 입장/퇴장 안내: 사람이 들어오거나 나가면 정해 둔 채널에 그 사람의 프로필을 올려요. (멘션 알림 없음)
 // /입퇴장채널 로 채널을 정하기 전에는 아무것도 올리지 않아요. (봇이 들어오고 나가는 건 알리지 않아요)
 import {
   ChannelType,
@@ -67,14 +67,14 @@ async function announce(member: GuildMember | PartialGuildMember, joined: boolea
     embed.setColor(joined ? '#57F287' : '#ED4245');
 
     const content = joined
-      ? `@everyone <@${user.id}> 선생님이 서버에 들어왔어요! 모두 반갑게 맞아 주세요!`
-      : `@everyone <@${user.id}> (${user.username}) 선생님이 서버를 나갔어요...`;
+      ? `어서 오십시오, <@${user.id}> 선생님. 서버에 입장하셨습니다.`
+      : `<@${user.id}> (${user.username}) 선생님이 서버에서 퇴장하셨습니다.`;
 
     await channel.send({
       content,
       embeds: [embed],
-      // @everyone 만 알림이 가요. 들어오고 나간 사람, 프로필 속 역할/후기 작성자에게는 알림이 가지 않아요.
-      allowedMentions: { parse: ['everyone'] },
+      // 아무에게도 알림이 가지 않아요. (@everyone, 들어오고 나간 사람, 프로필 속 역할/후기 작성자 모두)
+      allowedMentions: { parse: [] },
     });
   } catch (err) {
     console.error('[입퇴장] 안내 실패:', err instanceof Error ? err.message : err);
@@ -84,21 +84,21 @@ async function announce(member: GuildMember | PartialGuildMember, joined: boolea
 // ───────────────────────── /입퇴장채널 ─────────────────────────
 export async function setChannel(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-    return interaction.reply({ content: '관리자만 쓸 수 있는 명령어예요, 선생님.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '관리자만 사용할 수 있는 명령어입니다, 선생님.', flags: MessageFlags.Ephemeral });
   }
 
   const guildId = interaction.guildId!;
   const input = interaction.options.getString('채널아이디', true).trim();
   if (input === '해제') {
     setChannelId(guildId, null);
-    return interaction.reply({ content: '이제 입장/퇴장 안내를 올리지 않을게요.' });
+    return interaction.reply({ content: '이제 입장/퇴장 안내를 게시하지 않겠습니다.' });
   }
 
   const id = input.replace(/[<#>]/g, '');
   const channel = /^\d{15,25}$/.test(id) ? await interaction.guild!.channels.fetch(id).catch(() => null) : null;
   if (!channel || channel.type === ChannelType.GuildCategory || !channel.isSendable()) {
     return interaction.reply({
-      content: '선생님, 이 서버에서 그 ID의 채팅 채널을 찾지 못했어요. 채널 우클릭 > ID 복사로 다시 넣어 주세요.',
+      content: '선생님, 이 서버에서 해당 ID의 채팅 채널을 찾지 못했습니다. 채널 우클릭 > ID 복사로 다시 입력해 주십시오.',
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -107,21 +107,15 @@ export async function setChannel(interaction: ChatInputCommandInteraction): Prom
   const perms = me ? channel.permissionsFor(me) : null;
   if (perms && !perms.has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
     return interaction.reply({
-      content: `선생님, 아로나가 <#${channel.id}> 에 메시지(임베드)를 보낼 권한이 없어요. 권한을 먼저 확인해 주세요.`,
+      content: `선생님, 아마네에게 <#${channel.id}> 에 메시지(임베드)를 보낼 권한이 없습니다. 권한을 먼저 확인해 주십시오.`,
       flags: MessageFlags.Ephemeral,
     });
   }
 
   setChannelId(guildId, channel.id);
 
-  // "@everyone 멘션" 권한이 없으면 글자는 나가지만 알림이 안 가요.
-  const canPing = perms?.has(PermissionFlagsBits.MentionEveryone) ?? true;
   return interaction.reply({
-    content:
-      `앞으로 선생님들이 들어오고 나갈 때 <#${channel.id}> 에 @everyone 과 함께 프로필을 올릴게요!` +
-      (canPing
-        ? ''
-        : '\n다만 아로나에게 그 채널의 "@everyone, @here, 모든 역할 멘션하기" 권한이 없어서 지금은 알림이 가지 않아요. 권한을 주세요!'),
+    content: `앞으로 선생님들이 입장하거나 퇴장할 때 <#${channel.id}> 에 프로필을 게시하겠습니다.`,
     allowedMentions: { parse: [] },
   });
 }

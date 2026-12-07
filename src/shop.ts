@@ -47,11 +47,11 @@ function activePass(guildId: string, userId: string, roleId: string): { expires_
 
 async function passRole(ctx: Ctx): Promise<Role | string> {
   const roleId = getSettings(ctx.guildId).admin_role_id;
-  if (!roleId) return '관리자 패스로 줄 역할이 아직 정해지지 않았어요. 관리자 선생님께 /상점설정 을 부탁해 주세요.';
+  if (!roleId) return '관리자 패스로 지급할 역할이 아직 지정되지 않았습니다. 관리자 선생님께 /상점설정 을 요청해 주십시오.';
   const role = await ctx.interaction.guild!.roles.fetch(roleId).catch(() => null);
-  if (!role) return '관리자 패스 역할을 찾을 수 없어요. 관리자 선생님께 /상점설정 을 다시 부탁해 주세요.';
+  if (!role) return '관리자 패스 역할을 찾을 수 없습니다. 관리자 선생님께 /상점설정 을 다시 요청해 주십시오.';
   if (!role.editable) {
-    return '아로나가 관리자 패스 역할을 줄 수 없어요. (아로나의 역할이 그 역할보다 위에 있고, 역할 관리 권한이 있어야 해요)';
+    return '아마네가 관리자 패스 역할을 지급할 수 없습니다. (아마네의 역할이 해당 역할보다 위에 있고, 역할 관리 권한이 있어야 합니다)';
   }
   return role;
 }
@@ -61,12 +61,12 @@ function adminPass(days: number): Item {
     id: `admin_pass_${days}d`,
     name: `관리자 ${days}일패스`,
     price: days === 3 ? 50_000 : 100_000,
-    description: `관리자 역할을 ${days}일 동안 받아요. 이미 패스가 있으면 기간이 늘어나요.`,
+    description: `관리자 역할을 ${days}일 동안 받습니다. 이미 패스가 있으면 기간이 연장됩니다.`,
     async check(ctx) {
       const role = await passRole(ctx);
       if (typeof role === 'string') return role;
       if (ctx.member.roles.cache.has(role.id) && !activePass(ctx.guildId, ctx.member.id, role.id)) {
-        return '선생님은 이미 그 역할을 갖고 계세요!';
+        return '선생님은 이미 해당 역할을 보유하고 계십니다.';
       }
       return null;
     },
@@ -87,7 +87,7 @@ function adminPass(days: number): Item {
         .run(ctx.guildId, ctx.member.id, role.id, expiresAt);
 
       const sec = Math.floor(expiresAt / 1000);
-      return `<@${ctx.member.id}>선생님이 **${this.name}** 을(를) 구매했어요! <@&${role.id}> 역할은 <t:${sec}:F> (<t:${sec}:R>) 까지예요.`;
+      return `<@${ctx.member.id}>선생님이 **${this.name}** 을(를) 구매했습니다. <@&${role.id}> 역할은 <t:${sec}:F> (<t:${sec}:R>) 까지입니다.`;
     },
   };
 }
@@ -98,29 +98,29 @@ export const ITEMS: Item[] = [
     id: 'level_reset',
     name: '본인 레벨 초기화권',
     price: 10_000,
-    description: '내 레벨과 포인트를 0으로 되돌려요. 레벨업 크레딧도 1레벨부터 다시 받아요. (잔액은 그대로)',
+    description: '레벨과 포인트를 0으로 되돌립니다. 레벨업 크레딧도 1레벨부터 다시 지급됩니다. (잔액은 유지)',
     async check(ctx) {
-      return getMember(ctx.guildId, ctx.member.id).points > 0 ? null : '선생님은 이미 레벨 0이에요!';
+      return getMember(ctx.guildId, ctx.member.id).points > 0 ? null : '선생님은 이미 레벨 0입니다.';
     },
     async apply(ctx) {
       const before = resetPoints(ctx.guildId, ctx.member.id);
-      return `<@${ctx.member.id}>선생님이 **${this.name}** 을(를) 사용했어요! (레벨 ${levelInfo(before).level} → 0)`;
+      return `<@${ctx.member.id}>선생님이 **${this.name}** 을(를) 사용했습니다. (레벨 ${levelInfo(before).level} → 0)`;
     },
   },
   {
     id: 'ryo_summon',
     name: '료 소환권',
     price: 50_000,
-    description: '료 선생님을 이 채널로 불러와요.',
+    description: '료 선생님을 이 채널로 호출합니다.',
     async check(ctx) {
       return getSettings(ctx.guildId).ryo_user_id
         ? null
-        : '료 선생님이 누구인지 아직 정해지지 않았어요. 관리자 선생님께 /상점설정 을 부탁해 주세요.';
+        : '료 선생님이 아직 지정되지 않았습니다. 관리자 선생님께 /상점설정 을 요청해 주십시오.';
     },
     async apply(ctx) {
       const ryo = getSettings(ctx.guildId).ryo_user_id;
       if (!ryo) throw new Error('료 소환 대상이 없어요.');
-      return `<@${ryo}> 료 선생님! <@${ctx.member.id}>선생님이 **${this.name}** 을(를) 사용해서 부르고 계세요!`;
+      return `<@${ryo}> 료 선생님, <@${ctx.member.id}>선생님이 **${this.name}** 을(를) 사용하여 호출하셨습니다.`;
     },
   },
   adminPass(3),
@@ -160,7 +160,7 @@ const fmt = (n: number): string => n.toLocaleString('ko-KR');
 
 function shopEmbed(credits: number): EmbedBuilder {
   return new EmbedBuilder()
-    .setTitle('아로나 상점')
+    .setTitle('아마네 상점')
     .setDescription(
       [
         `보유 ${CURRENCY}: **${fmt(credits)}**`,
@@ -169,7 +169,7 @@ function shopEmbed(credits: number): EmbedBuilder {
           (it) => `${credits >= it.price ? '🟢' : '⚪'} **${it.name}** · ${fmt(it.price)} ${CURRENCY}\n  ${it.description}`,
         ),
         '',
-        '아래 메뉴에서 살 아이템을 골라 주세요. (1분 안에 고르지 않으면 닫혀요)',
+        '아래 메뉴에서 구매할 아이템을 선택해 주십시오. (1분 안에 선택하지 않으면 닫힙니다)',
       ].join('\n'),
     )
     .setColor(COLOR);
@@ -184,7 +184,7 @@ export async function openShop(interaction: ChatInputCommandInteraction): Promis
 
   const select = new StringSelectMenuBuilder()
     .setCustomId('shop-select')
-    .setPlaceholder('살 아이템을 골라 주세요')
+    .setPlaceholder('구매할 아이템을 선택해 주십시오')
     .addOptions(
       ITEMS.map((it) => ({ label: it.name, description: `${fmt(it.price)} ${CURRENCY}`, value: it.id })),
     );
@@ -200,15 +200,15 @@ export async function openShop(interaction: ChatInputCommandInteraction): Promis
     .awaitMessageComponent({ componentType: ComponentType.StringSelect, time: 60_000 })
     .catch(() => null);
   if (!picked) {
-    return interaction.editReply({ content: '상점을 닫았어요. 다음에 또 와 주세요, 선생님!', embeds: [], components: [] });
+    return interaction.editReply({ content: '상점을 닫았습니다. 다음에 다시 이용해 주십시오, 선생님.', embeds: [], components: [] });
   }
 
   const item = ITEMS.find((it) => it.id === picked.values[0])!;
   const credits = getMember(guildId, userId).credits;
-  const reason = credits < item.price ? `${CURRENCY}이(가) ${fmt(item.price - credits)} 부족해요.` : await item.check(ctx);
+  const reason = credits < item.price ? `${CURRENCY}이(가) ${fmt(item.price - credits)} 부족합니다.` : await item.check(ctx);
 
   if (reason) {
-    return picked.update({ content: `선생님, **${item.name}** 은(는) 지금 살 수 없어요. ${reason}`, embeds: [], components: [] });
+    return picked.update({ content: `선생님, **${item.name}** 은(는) 현재 구매할 수 없습니다. ${reason}`, embeds: [], components: [] });
   }
 
   // 2) 확인
@@ -220,7 +220,7 @@ export async function openShop(interaction: ChatInputCommandInteraction): Promis
     content: '',
     embeds: [
       new EmbedBuilder()
-        .setTitle(`${item.name} 을(를) 살까요?`)
+        .setTitle(`${item.name} 을(를) 구매하시겠습니까?`)
         .setDescription(
           `${item.description}\n\n가격: **${fmt(item.price)} ${CURRENCY}**\n` +
             `구매 후 남는 ${CURRENCY}: **${fmt(credits - item.price)}**`,
@@ -234,16 +234,16 @@ export async function openShop(interaction: ChatInputCommandInteraction): Promis
     .awaitMessageComponent({ componentType: ComponentType.Button, time: 60_000 })
     .catch(() => null);
   if (!pressed || pressed.customId === 'shop-cancel') {
-    const done = { content: '구매를 취소했어요.', embeds: [], components: [] };
+    const done = { content: '구매를 취소했습니다.', embeds: [], components: [] };
     return pressed ? pressed.update(done) : interaction.editReply(done);
   }
 
   // 3) 구매 (기다리는 동안 상황이 바뀌었을 수 있어서 한 번 더 확인해요)
   await pressed.deferUpdate();
   const recheck = await item.check(ctx);
-  if (recheck) return interaction.editReply({ content: `구매하지 못했어요. ${recheck}`, embeds: [], components: [] });
+  if (recheck) return interaction.editReply({ content: `구매하지 못했습니다. ${recheck}`, embeds: [], components: [] });
   if (!charge(guildId, userId, item)) {
-    return interaction.editReply({ content: `${CURRENCY}이(가) 부족해서 구매하지 못했어요.`, embeds: [], components: [] });
+    return interaction.editReply({ content: `${CURRENCY}이(가) 부족하여 구매하지 못했습니다.`, embeds: [], components: [] });
   }
 
   let announcement: string;
@@ -253,14 +253,14 @@ export async function openShop(interaction: ChatInputCommandInteraction): Promis
     console.error(`상점 ${item.id} 적용 실패:`, err);
     refund(guildId, userId, item);
     return interaction.editReply({
-      content: `앗, **${item.name}** 효과를 적용하지 못해서 ${CURRENCY}을(를) 돌려드렸어요. 관리자 선생님께 알려 주세요.`,
+      content: `**${item.name}** 효과를 적용하지 못하여 ${CURRENCY}을(를) 환불했습니다. 관리자 선생님께 알려 주십시오.`,
       embeds: [],
       components: [],
     });
   }
 
   await interaction.editReply({
-    content: `구매 완료! 남은 ${CURRENCY}: **${fmt(getMember(guildId, userId).credits)}**`,
+    content: `구매가 완료되었습니다. 남은 ${CURRENCY}: **${fmt(getMember(guildId, userId).credits)}**`,
     embeds: [],
     components: [],
   });
@@ -303,12 +303,12 @@ export async function showHistory(interaction: ChatInputCommandInteraction): Pro
         `보유 ${CURRENCY}: **${fmt(getMember(guildId, userId).credits)}**`,
         '',
         '__사용 중인 패스__',
-        ...(passes.length ? passes.map((p) => `<@&${p.role_id}> · ${t(p.expires_at)} 만료`) : ['없어요']),
+        ...(passes.length ? passes.map((p) => `<@&${p.role_id}> · ${t(p.expires_at)} 만료`) : ['없습니다']),
         '',
         '__최근 구매 (최대 10개)__',
         ...(recent.length
           ? recent.map((r) => `${name(r.item_id)} · ${fmt(r.price)} ${CURRENCY} · ${t(r.created_at)}`)
-          : ['아직 구매한 아이템이 없어요']),
+          : ['아직 구매한 아이템이 없습니다']),
       ].join('\n'),
     )
     .setColor(COLOR);
@@ -319,7 +319,7 @@ export async function showHistory(interaction: ChatInputCommandInteraction): Pro
 /** /상점설정 [관리자역할] [료] — 관리자 전용 */
 export async function configure(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-    return interaction.reply({ content: '선생님, 이 명령어는 관리자만 쓸 수 있어요.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '선생님, 이 명령어는 관리자만 사용할 수 있습니다.', flags: MessageFlags.Ephemeral });
   }
   const guildId = interaction.guildId!;
   const role = interaction.options.getRole('관리자역할');
@@ -331,12 +331,12 @@ export async function configure(interaction: ChatInputCommandInteraction): Promi
   const s = getSettings(guildId);
   const warn =
     role && interaction.guild!.roles.cache.get(role.id)?.editable === false
-      ? '\n⚠️ 아로나가 이 역할을 줄 수 없어요. 서버 설정 > 역할에서 아로나의 역할을 그 역할보다 위로 올리고, 역할 관리 권한을 주세요.'
+      ? '\n⚠️ 아마네가 이 역할을 지급할 수 없습니다. 서버 설정 > 역할에서 아마네의 역할을 해당 역할보다 위로 올리고, 역할 관리 권한을 부여해 주십시오.'
       : '';
 
   return interaction.reply({
     content:
-      `${role || ryo ? '설정을 저장했어요!' : '지금 상점 설정이에요.'}\n` +
+      `${role || ryo ? '설정을 저장했습니다.' : '현재 상점 설정입니다.'}\n` +
       `관리자 패스 역할: ${s.admin_role_id ? `<@&${s.admin_role_id}>` : '없음'}\n` +
       `료 소환권 대상: ${s.ryo_user_id ? `<@${s.ryo_user_id}>` : '없음'}${warn}`,
     allowedMentions: { parse: [] },
