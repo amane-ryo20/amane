@@ -1,0 +1,35 @@
+{
+  "name": "discord-alarm-bot",
+  "version": "1.0.0",
+  "description": "슬래시 명령어로 알람을 설정하고 시간에 맞춰 멘션해 주는 디스코드 봇",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "deploy": "tsx src/deploy-commands.ts",
+    "deploy:prod": "node dist/deploy-commands.js",
+    "prestart": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.2",
+    "array-move": "^3.0.1",
+    "discord.js": "^14.17.0",
+    "dotenv": "^16.4.5",
+    "ffmpeg-static": "^5.3.0",
+    "i18n": "^0.15.1",
+    "libsodium-wrappers": "^0.7.16",
+    "opusscript": "^0.1.1",
+    "shoukaku": "^4.3.0",
+    "string-progressbar": "^1.0.4",
+    "youtube-dl-exec": "^3.1.20",
+    "youtube-sr": "~4.3.0"
+  },
+  "devDependencies": {
+    "@types/i18n": "^0.13.12",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

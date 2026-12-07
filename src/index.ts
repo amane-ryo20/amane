@@ -1,0 +1,331 @@
+import 'dotenv/config';
+import { Client, GatewayIntentBits, Partials } from 'discord.js';
+import * as db from './db';
+import * as store from './store';
+import type { Alarm } from './store';
+import { parseKst, DAY } from './time';
+import * as homework from './homework';
+import * as logger from './logger';
+import * as leveling from './leveling';
+import * as shop from './shop';
+import { handleMusicCommand } from './music/registry';
+import { initLavalink } from './music/lavalink';
+import * as tts from './tts';
+import { ban } from './ban';
+import * as online from './online';
+import * as profile from './profile';
+import * as welcome from './welcome';
+import * as quotes from './quotes';
+
+const MAX_ALARMS_PER_USER = 100;
+const CHECK_INTERVAL_MS = 5_000;
+
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    // ── 아래는 로그 기능에 필요한 인텐트 ──
+    // 개발자 포털 > Bot > Privileged Gateway Intents 에서
+    // 'SERVER MEMBERS INTENT' 와 'MESSAGE CONTENT INTENT' 를 반드시 켜야 합니다.
+    GatewayIntentBits.GuildMembers, // 입장/퇴장, 닉네임/역할 변경
+    GatewayIntentBits.GuildMessages, // 메시지 수정/삭제
+    GatewayIntentBits.MessageContent, // 수정/삭제된 메시지의 내용
+    GatewayIntentBits.GuildModeration, // 차단/차단 해제
+    GatewayIntentBits.GuildExpressions, // 이모지 변경
+    GatewayIntentBits.GuildVoiceStates, // 음성 채널 입장/퇴장/이동
+    GatewayIntentBits.GuildInvites, // 초대 링크 생성/삭제
+    // 접속 시간 추적 (온라인/방해금지 상태). 개발자 포털에서 'PRESENCE INTENT' 도 켜야 해요.
+    GatewayIntentBits.GuildPresences,
+  ],
+  // 봇이 켜지기 전에 올라온 메시지가 수정/삭제되어도 이벤트를 받기 위한 설정
+  partials: [Partials.Message, Partials.Channel, Partials.GuildMember, Partials.User],
+});
+initLavalink(client); // 노래 재생 서버 (로그인할 때 같이 접속해요)
+db.init(); // DB 열기 + 봇 중복 실행 방지
+store.load();
+
+const errMsg = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+const ts = (ms: number): string => `<t:${Math.floor(ms / 1000)}:F> (<t:${Math.floor(ms / 1000)}:R>)`;
+const noMention = { parse: [] as [] };
+
+// ───────────────────────── 알람 발송 ─────────────────────────
+async function fire(alarm: Alarm): Promise<void> {
+  // 알람을 만든 유저만 멘션 (@everyone, 역할 멘션 등은 차단)
+  const content = ` <@${alarm.userId}>선생님, ${alarm.message}할 시간이에요!`;
+  const allowedMentions = { parse: [] as [], users: [alarm.userId] };
+
+  try {
+    const channel = await client.channels.fetch(alarm.channelId);
+    if (!channel?.isSendable()) throw new Error('메시지를 보낼 수 없는 채널이에요.');
+    await channel.send({ content, allowedMentions });
+  } catch (err) {
+    console.error(`[${alarm.id}] 채널 전송 실패, DM으로 대체:`, errMsg(err));
+    try {
+      const user = await client.users.fetch(alarm.userId);
+      await user.send(`선생님, ${alarm.message}할 시간이에요!\n(채널에 메시지를 보낼 수 없어서 DM으로 보냈어요.)`);
+    } catch (e) {
+      console.error(`[${alarm.id}] DM 전송도 실패:`, errMsg(e));
+    }
+  }
+}
+
+let checking = false;
+async function tick(): Promise<void> {
+  if (checking) return;
+  checking = true;
+  try {
+    const now = Date.now();
+    for (const alarm of store.due(now)) {
+      // 먼저 다음 상태를 DB 에 기록한 뒤 발송 (중복 발송 방지)
+      if (alarm.repeat) {
+        let next = alarm.time;
+        while (next <= now) next += DAY;
+        store.reschedule(alarm.id, next);
+      } else {
+        store.removeFired(alarm.id);
+      }
+      await fire(alarm);
+    }
+  } finally {
+    checking = false;
+  }
+}
+
+// ───────────────────────── 명령어 처리 ─────────────────────────
+// 모든 응답은 채널의 모두에게 보이는 일반 메시지로 전송됩니다.
+client.on('interactionCreate', async (interaction) => {
+  try {
+    // 숙제 체크리스트 버튼
+    if (interaction.isButton()) {
+      await homework.handleButton(interaction);
+      return;
+    }
+
+    // 숙제생성 창에서 저장
+    if (interaction.isModalSubmit()) {
+      await homework.handleModal(interaction);
+      return;
+    }
+
+    // 자동완성: 숙제수정의 "번호"
+    if (interaction.isAutocomplete() && interaction.commandName === '숙제수정') {
+      return homework.autocomplete(interaction);
+    }
+
+    // 자동완성: /어록 의 "어록"
+    if (interaction.isAutocomplete() && interaction.commandName === '어록') {
+      return quotes.autocomplete(interaction);
+    }
+
+    // 메시지 우클릭 > 앱 > 어록 저장
+    if (interaction.isMessageContextMenuCommand() && interaction.commandName === quotes.SAVE_MENU_NAME) {
+      await quotes.save(interaction);
+      return;
+    }
+
+    // 자동완성: 알람삭제의 "알람" 항목
+    if (interaction.isAutocomplete()) {
+      const focused = interaction.options.getFocused().toLowerCase();
+      const mine = store.listByUser(interaction.user.id);
+      const choices = mine
+        .map((a) => ({
+          name: `[${a.id}] ${a.repeat ? '매일 ' : ''}${new Date(a.time + 9 * 3600e3)
+            .toISOString()
+            .slice(0, 16)
+            .replace('T', ' ')} - ${a.message}`.slice(0, 100),
+          value: a.id,
+        }))
+        .filter((c) => c.name.toLowerCase().includes(focused))
+        .slice(0, 25);
+      if (choices.length === 0) {
+        return interaction.respond([
+          {
+            name: mine.length === 0 ? '등록된 알람이 없어요' : '일치하는 알람이 없어요',
+            value: '__none__',
+          },
+        ]);
+      }
+      return interaction.respond(choices);
+    }
+
+    if (!interaction.isChatInputCommand()) return;
+
+    // 음악 명령어 (/재생, /대기열 등)
+    if (await handleMusicCommand(interaction)) return;
+
+    // TTS 명령어 (/음성모델설정 등)
+    if (await tts.handleCommand(interaction)) return;
+
+    if (interaction.commandName === '핑') {
+      await interaction.reply({ content: '선생님, 확인하고 있어요. 잠시만 기다려 주세요!' });
+      const sent = await interaction.fetchReply();
+      const roundTrip = sent.createdTimestamp - interaction.createdTimestamp;
+      const ws = client.ws.ping;
+      return interaction.editReply({
+        content:
+          `<@${interaction.user.id}>선생님, 확인했어요! ` +
+          `명령어 응답 속도는 ${roundTrip}ms, ` +
+          `디스코드 서버와의 연결 지연은 ${ws >= 0 ? `${ws}ms` : '아직 측정 중'}이에요.`,
+        allowedMentions: noMention,
+      });
+    }
+
+    if (interaction.commandName === '숙제') {
+      return homework.start(interaction);
+    }
+
+    if (interaction.commandName === '숙제생성') {
+      return homework.openCreateModal(interaction);
+    }
+
+    if (interaction.commandName === '숙제수정') {
+      return homework.edit(interaction);
+    }
+
+    if (interaction.commandName === '레벨') {
+      return leveling.showLevel(interaction);
+    }
+
+    if (interaction.commandName === '크레딧') {
+      return leveling.showCredits(interaction);
+    }
+
+    if (interaction.commandName === '레벨알림') {
+      return leveling.setNotify(interaction);
+    }
+
+    if (interaction.commandName === '레벨채널') {
+      return leveling.setLevelChannel(interaction);
+    }
+
+    if (interaction.commandName === '상점구매') {
+      return shop.openShop(interaction);
+    }
+
+    if (interaction.commandName === '상점내역') {
+      return shop.showHistory(interaction);
+    }
+
+    if (interaction.commandName === '상점설정') {
+      return shop.configure(interaction);
+    }
+
+    if (interaction.commandName === '레벨초기화') {
+      return leveling.resetLevels(interaction);
+    }
+
+    if (interaction.commandName === '프로필') {
+      return profile.showProfile(interaction);
+    }
+
+    if (interaction.commandName === '후기') {
+      return profile.writeReview(interaction);
+    }
+
+    if (interaction.commandName === '후기삭제') {
+      return profile.removeReview(interaction);
+    }
+
+    if (interaction.commandName === '입퇴장채널') {
+      return welcome.setChannel(interaction);
+    }
+
+    if (interaction.commandName === '접속시간채널') {
+      return online.setChannel(interaction);
+    }
+
+    if (interaction.commandName === '차단') {
+      return ban(interaction);
+    }
+
+    if (interaction.commandName === '순위') {
+      return leveling.showRanking(interaction);
+    }
+
+    if (interaction.commandName === '어록') {
+      return quotes.show(interaction);
+    }
+
+    if (interaction.commandName === '알람설정') {
+      const timeInput = interaction.options.getString('시각', true);
+      const message = interaction.options.getString('메시지', true);
+      const repeat = interaction.options.getBoolean('매일반복') ?? false;
+
+      const time = parseKst(timeInput);
+      if (time === null) {
+        return interaction.reply({
+          content:
+            '선생님, 시각 형식이 올바르지 않거나 이미 지난 시각이에요... 이렇게 입력해 주세요!\n' +
+            '예) `14:30` 또는 `2026-12-25 09:00`',
+        });
+      }
+      if (store.listByUser(interaction.user.id).length >= MAX_ALARMS_PER_USER) {
+        return interaction.reply({
+          content: `선생님, 알람은 최대 ${MAX_ALARMS_PER_USER}개까지만 만들 수 있어요!`,
+        });
+      }
+
+      store.add({
+        userId: interaction.user.id,
+        guildId: interaction.guildId,
+        channelId: interaction.channelId,
+        message,
+        time,
+        repeat,
+      });
+
+      return interaction.reply({
+        content: `기억해 둘게요, <@${interaction.user.id}>선생님! 그 시각이 되면 아로나가 꼭 알려드릴게요.`,
+        allowedMentions: noMention,
+      });
+    }
+
+    if (interaction.commandName === '알람목록') {
+      const list = store.listByUser(interaction.user.id);
+      if (list.length === 0) {
+        return interaction.reply({ content: '설정된 알람이 없어요, 선생님.' });
+      }
+      const lines = list.map(
+        (a) =>
+          `• \`${a.id}\` ${ts(a.time)}${a.repeat ? ' (매일 반복)' : ''}\n  <#${a.channelId}> · ${a.message}`,
+      );
+      return interaction.reply({
+        content: `<@${interaction.user.id}>선생님의 알람은 ${list.length}개예요.\n${lines.join('\n')}`.slice(0, 2000),
+        allowedMentions: noMention,
+      });
+    }
+
+    if (interaction.commandName === '알람삭제') {
+      const id = interaction.options.getString('알람', true).trim();
+      const removed = id === '__none__' ? null : store.remove(id, interaction.user.id);
+      return interaction.reply({
+        content: removed
+          ? `알겠어요, 선생님! 알람 \`${removed.id}\` 을(를) 지웠어요. (${removed.message})`
+          : '앗, 해당 알람을 찾을 수 없어요. 선생님이 만든 알람만 지울 수 있어요.',
+        allowedMentions: noMention,
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
+      interaction
+        .reply({ content: '앗, 문제가 생겼어요. 잠시 후에 다시 시도해 주세요, 선생님.' })
+        .catch(() => {});
+    }
+  }
+});
+
+logger.register(client); // 로그 채널 기능
+leveling.register(client); // 레벨링 (채팅/음성 포인트)
+shop.register(client); // 상점 (관리자 패스 만료 처리)
+tts.register(client); // TTS 채팅 읽기
+online.register(client); // 접속 시간 추적 + 매일 00시 보고
+welcome.register(client); // 입장/퇴장 안내 (@everyone + 프로필)
+
+client.once('clientReady', async (c) => {
+  console.log(`로그인: ${c.user.tag} / 저장된 알람 ${store.count()}개`);
+  await logger.init(client);
+  setInterval(tick, CHECK_INTERVAL_MS);
+  void tick(); // 꺼져 있던 동안 지난 알람 처리
+});
+
+void client.login(process.env.DISCORD_TOKEN);

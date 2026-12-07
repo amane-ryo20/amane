@@ -1,0 +1,202 @@
+// SQLite 데이터베이스 (Node 내장 node:sqlite 사용, 따로 설치할 것 없음)
+// 알람, 레벨 포인트, 크레딧을 프로젝트 루트의 arona.db 에 저장해요.
+// 바뀐 내용은 그 자리에서 바로 한 줄씩 기록되기 때문에, 봇이 갑자기 꺼져도 잃어버리지 않아요.
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+const ROOT = path.join(__dirname, '..');
+const DB_FILE = path.join(ROOT, 'arona.db');
+const LOCK_FILE = path.join(ROOT, 'arona.pid');
+
+// 예전 이름(plana.db)으로 저장된 데이터가 남아 있으면 새 이름으로 옮겨요. (DB 를 처음 열 때 한 번)
+const OLD_DB_FILE = path.join(ROOT, 'plana.db');
+function renameOldDb(): void {
+  if (fs.existsSync(DB_FILE) || !fs.existsSync(OLD_DB_FILE)) return;
+  for (const suffix of ['', '-wal', '-shm']) {
+    if (fs.existsSync(OLD_DB_FILE + suffix)) fs.renameSync(OLD_DB_FILE + suffix, DB_FILE + suffix);
+  }
+  console.log('plana.db 를 arona.db 로 이름을 바꿨어요.');
+}
+
+// ───────────────────────── 중복 실행 방지 ─────────────────────────
+// 봇이 두 개 동시에 켜져 있으면 알람이 두 번 울리거나, 지운 알람이 되살아나는 문제가 생겨요.
+function acquireLock(): void {
+  try {
+    const pid = Number(fs.readFileSync(LOCK_FILE, 'utf8'));
+    if (pid && pid !== process.pid) {
+      try {
+        process.kill(pid, 0); // 살아 있는 프로세스인지 확인만 해요 (종료하지 않음)
+        console.error(
+          `이미 다른 봇이 실행 중이에요 (PID ${pid}). 먼저 그 봇을 끈 뒤 다시 실행해 주세요.\n` +
+            `실행 중인 봇이 없는데도 이 메시지가 나오면 ${LOCK_FILE} 파일을 지워 주세요.`,
+        );
+        process.exit(1);
+      } catch {
+        // 이미 꺼진 프로세스의 흔적이에요. 그냥 넘어가요.
+      }
+    }
+  } catch {
+    // 잠금 파일이 없어요.
+  }
+  fs.writeFileSync(LOCK_FILE, String(process.pid));
+  // Ctrl+C 로 꺼도 아래 'exit' 정리가 실행되도록 해요.
+  process.once('SIGINT', () => process.exit(0));
+  process.once('SIGTERM', () => process.exit(0));
+  process.once('exit', () => {
+    try {
+      db?.close();
+    } catch {
+      /* 무시 */
+    }
+    try {
+      if (Number(fs.readFileSync(LOCK_FILE, 'utf8')) === process.pid) fs.unlinkSync(LOCK_FILE);
+    } catch {
+      /* 무시 */
+    }
+  });
+}
+
+// ───────────────────────── 연결과 테이블 ─────────────────────────
+let db: DatabaseSync | null = null;
+
+export function getDb(): DatabaseSync {
+  if (db) return db;
+  renameOldDb();
+  db = new DatabaseSync(DB_FILE);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
+
+    CREATE TABLE IF NOT EXISTS alarms (
+      id         TEXT PRIMARY KEY,
+      user_id    TEXT NOT NULL,
+      guild_id   TEXT,
+      channel_id TEXT NOT NULL,
+      message    TEXT NOT NULL,
+      time       INTEGER NOT NULL,
+      repeat     INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS alarms_time ON alarms (time);
+
+    CREATE TABLE IF NOT EXISTS members (
+      guild_id       TEXT NOT NULL,
+      user_id        TEXT NOT NULL,
+      points         INTEGER NOT NULL DEFAULT 0,
+      credits        INTEGER NOT NULL DEFAULT 0,
+      -- 크레딧을 이미 받은 가장 높은 레벨. 같은 레벨 보상을 두 번 받지 않게 해요. (레벨 초기화 때 0으로)
+      rewarded_level INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (guild_id, user_id)
+    );
+
+    -- 서버별 설정 (레벨업 안내 채널, 관리자 패스로 줄 역할, 료 소환권 대상)
+    CREATE TABLE IF NOT EXISTS guild_settings (
+      guild_id         TEXT PRIMARY KEY,
+      level_channel_id TEXT,
+      admin_role_id    TEXT,
+      ryo_user_id      TEXT
+    );
+
+    -- 상점 구매 내역
+    CREATE TABLE IF NOT EXISTS purchases (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      guild_id   TEXT NOT NULL,
+      user_id    TEXT NOT NULL,
+      item_id    TEXT NOT NULL,
+      price      INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS purchases_user ON purchases (guild_id, user_id);
+
+    -- 선생님별 숙제 체크리스트 항목 (JSON 문자열 배열)
+    CREATE TABLE IF NOT EXISTS homework (
+      user_id TEXT PRIMARY KEY,
+      items   TEXT NOT NULL
+    );
+
+    -- 관리자 패스로 준 역할. 기한이 지나면 자동으로 회수해요.
+    CREATE TABLE IF NOT EXISTS role_passes (
+      guild_id   TEXT NOT NULL,
+      user_id    TEXT NOT NULL,
+      role_id    TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      PRIMARY KEY (guild_id, user_id, role_id)
+    );
+
+    -- 어록 (메시지 우클릭 > 앱 > 어록 저장)
+    CREATE TABLE IF NOT EXISTS quotes (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      guild_id   TEXT NOT NULL,
+      author_id  TEXT NOT NULL,  -- 어록을 말한(메시지를 보낸) 선생님
+      saved_by   TEXT NOT NULL,  -- 어록으로 저장한 선생님
+      content    TEXT NOT NULL,
+      channel_id TEXT NOT NULL,
+      message_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL, -- 원래 메시지를 보낸 시각
+      saved_at   INTEGER NOT NULL,
+      UNIQUE (guild_id, message_id)
+    );
+    CREATE INDEX IF NOT EXISTS quotes_author ON quotes (guild_id, author_id);
+  `);
+  addColumn('members', 'notify', 'INTEGER NOT NULL DEFAULT 1'); // 레벨업 개인 알림 (1 켜짐, 0 꺼짐)
+  return db;
+}
+
+/** 예전 DB 에 없는 열을 추가해요. (이미 있으면 그대로) */
+function addColumn(table: string, column: string, definition: string): void {
+  const cols = db!.prepare(`PRAGMA table_info(${table})`).all() as unknown as { name: string }[];
+  if (!cols.some((c) => c.name === column)) db!.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+// ───────────────────────── 서버 설정 ─────────────────────────
+export interface GuildSettings {
+  level_channel_id: string | null;
+  admin_role_id: string | null;
+  ryo_user_id: string | null;
+}
+
+export function getSettings(guildId: string): GuildSettings {
+  const row = getDb()
+    .prepare('SELECT level_channel_id, admin_role_id, ryo_user_id FROM guild_settings WHERE guild_id = ?')
+    .get(guildId) as unknown as GuildSettings | undefined;
+  return row ?? { level_channel_id: null, admin_role_id: null, ryo_user_id: null };
+}
+
+export function setSetting(guildId: string, key: keyof GuildSettings, value: string | null): void {
+  getDb().prepare('INSERT OR IGNORE INTO guild_settings (guild_id) VALUES (?)').run(guildId);
+  // key 는 위 타입의 세 값 중 하나라서 SQL 에 직접 넣어도 안전해요.
+  getDb().prepare(`UPDATE guild_settings SET ${key} = ? WHERE guild_id = ?`).run(value, guildId);
+}
+
+/** 여러 작업을 한 번에(전부 성공하거나 전부 취소) 실행해요. */
+export function transaction<T>(fn: () => T): T {
+  const d = getDb();
+  d.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    d.exec('COMMIT');
+    return result;
+  } catch (err) {
+    d.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+/** 예전 JSON 파일이 있으면 한 번만 DB 로 옮기고, 파일 이름을 .migrated 로 바꿔 둬요. */
+export function migrateJson<T>(fileName: string, importFn: (data: T) => void): void {
+  const file = path.join(ROOT, fileName);
+  if (!fs.existsSync(file)) return;
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+    transaction(() => importFn(data));
+    fs.renameSync(file, file + '.migrated');
+    console.log(`${fileName} 을(를) arona.db 로 옮겼어요. (원본은 ${fileName}.migrated)`);
+  } catch (err) {
+    console.error(`${fileName} 옮기기 실패:`, err instanceof Error ? err.message : err);
+  }
+}
+
+export function init(): void {
+  acquireLock();
+  getDb();
+}
