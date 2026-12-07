@@ -1,6 +1,6 @@
 # 아로나 봇 (알람 + 숙제 + 음악 + 서버 로그)
 
-기존 알람 봇에 [evobot](https://github.com/eritislami/evobot) 의 음악 기능을 합치고, 명령어와 모든 대사를 한국어 아로나 말투로 바꾼 TypeScript 프로젝트예요.
+기존 알람 봇에 [evobot](https://github.com/eritislami/evobot) 의 코드를 참고하여 명령어와 모든 대사를 한국어 아로나 말투로 바꾼 TypeScript 프로젝트예요.
 
 ## 명령어
 ### 알람, 숙제, 기타
@@ -57,24 +57,16 @@
 
 ## 실행
 1. `npm install`
-2. `.env.example`을 `.env`로 복사한 뒤 값 채우기
-3. `npm run deploy` (명령어 추가/변경 시마다 실행. 알람/음악 명령어가 한 번에 등록돼요)
-4. 개발: `npm run dev` (파일 수정 시 자동 재시작) / 운영: `npm run build` 후 `npm start`
+2. `npm run deploy` (명령어 추가/변경 시마다 실행. 알람/음악 명령어가 한 번에 등록돼요)
+3. 개발: `npm run dev` (파일 수정 시 자동 재시작) / 운영: `npm run build` 후 `npm start`
 
 음악 기능은 봇에 **연결** 과 **말하기** 권한이 필요해요. 음악 설정(`MAX_PLAYLIST_SIZE`, `PRUNING`, `STAY_TIME`, `DEFAULT_VOLUME`)은 `.env`에서 바꿀 수 있어요.
 
 ## 프로젝트 구조
 - `src/index.ts` : 봇 시작, 알람 처리, 명령어 분배
-- `src/music/` : 음악 기능 (evobot 기반)
+- `src/music/` : 음악 기능
   - `commands/` 음악 명령어, `structs/` 곡/재생목록/대기열, `registry.ts` 명령어 등록과 쿨다운/권한 확인
 - `locales/ko.json` : 음악 기능의 모든 대사 (말투를 바꾸고 싶으면 여기만 고치면 돼요)
 - `arona.db` : 알람/레벨/크레딧 저장 (SQLite, Node 내장). 예전 `alarms.json`, `levels.json` 은 첫 실행 때 자동으로 옮겨지고 `.migrated` 로 이름이 바뀌어요.
 - `arona.pid` : 봇 중복 실행 방지용 파일 (봇이 켜져 있는 동안만 있어요)
 - `npm run typecheck` : 타입 검사만 실행
-
-## 알아둘 점
-- 유튜브 소리는 `yt-dlp` 로 가져와요. `npm install` 때 yt-dlp 실행 파일이 자동으로 내려받아지고(인터넷 필요), 이미 설치한 것을 쓰려면 `.env`의 `YTDLP_PATH` 에 경로를 적어 주세요.
-- ffmpeg 도 `npm install` 때 자동으로 받아져요. 이미 설치한 것을 쓰려면 `.env`의 `FFMPEG_PATH` 에 경로를 적어 주세요. (음성 라이브러리 안의 ffmpeg 변환기는 최신 Node 에서 깨져서, 이 봇은 ffmpeg 를 직접 실행해요.)
-- 유튜브가 방식을 바꾸어 재생이 안 되면 yt-dlp 를 최신으로 바꾸면 대부분 해결돼요. (`node_modules/youtube-dl-exec/bin/` 의 실행 파일을 지우고 `npm rebuild youtube-dl-exec`, 또는 `yt-dlp -U`)
-- 곡을 재생하지 못하면 아로나가 채팅에 알려 주고, 자세한 이유는 터미널에 `[yt-dlp]` 로 남아요.
-- evobot 의 `ping` 명령어는 기본 봇의 `/핑` 과 겹쳐서 합치지 않았어요.
