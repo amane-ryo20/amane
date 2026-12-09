@@ -56,11 +56,15 @@
     "result": "<@{author}>선생님, 음악을 일시정지했습니다."
   },
   "play": {
-    "description": "유튜브 링크로 음악을 재생합니다.",
+    "description": "유튜브 링크나 검색어로 음악을 재생합니다.",
     "args": {
-      "song": "재생할 곡의 유튜브 링크"
+      "song": "유튜브 링크 또는 검색할 곡 제목"
     },
-    "errorNotLink": "선생님, /음악재생 에는 유튜브 링크만 입력해 주십시오.",
+    "searchNoResults": "선생님, 검색 결과가 없습니다. 다른 검색어를 입력해 주십시오.",
+    "searchPlaceholder": "곡 선택",
+    "searchPrompt": "선생님, 재생할 곡을 선택해 주십시오.",
+    "searchLoadingSelected": "선생님이 선택하신 곡을 불러오는 중입니다.",
+    "searchTimeout": "선생님, 선택 시간이 지났습니다. 다시 /음악재생 을 입력해 주십시오.",
     "linkIsPlaylist": "선생님, 재생목록 링크입니다. 재생목록으로 불러오겠습니다.",
     "errorNoResults": "선생님, {url} 에 대한 검색 결과를 찾지 못했습니다.",
     "errorInvalidURL": "선생님, 이 링크는 아마네가 사용할 수 없습니다. 다른 유튜브 링크를 입력해 주십시오.",
@@ -107,16 +111,6 @@
     "errorNotQueue": "선생님, 현재 재생 중인 음악이 없습니다.",
     "resultNotPlaying": "<@{author}>선생님, 음악을 다시 재생하겠습니다.",
     "errorPlaying": "선생님, 음악은 일시정지 상태가 아닙니다."
-  },
-  "search": {
-    "description": "곡을 검색하고 재생할 곡을 직접 선택합니다.",
-    "args": {
-      "query": "검색할 곡 제목"
-    },
-    "noResults": "선생님, 검색 결과가 없습니다. 다른 검색어를 입력해 주십시오.",
-    "placeholder": "곡 선택",
-    "prompt": "선생님, 재생할 곡을 선택해 주십시오.",
-    "loadingSelected": "선생님이 선택하신 곡을 불러오는 중입니다."
   },
   "shuffle": {
     "description": "대기열을 섞습니다.",

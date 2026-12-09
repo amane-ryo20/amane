@@ -225,6 +225,38 @@ export const commands = [
       o.setName('어록').setDescription('표시할 어록 (목록에서 선택하십시오)').setAutocomplete(true),
     ),
 
+  new SlashCommandBuilder()
+    .setName('역할지급메세지')
+    .setDescription('이모지 반응으로 역할을 지급할 메시지를 정합니다. (역할 관리 권한 필요)')
+    .setContexts(InteractionContextType.Guild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+    .addStringOption((o) =>
+      o.setName('메시지').setDescription("메시지 ID 또는 메시지 링크 (그만 쓰려면 '해제' 입력)").setRequired(true),
+    )
+    .addChannelOption((o) =>
+      o.setName('채널').setDescription('메시지가 있는 채널 (비워 두면 지금 채널, 링크를 입력했다면 필요 없음)'),
+    ),
+
+  new SlashCommandBuilder()
+    .setName('역할지급이모지')
+    .setDescription('역할 지급 메시지에 이모지와 역할을 연결합니다. (역할 관리 권한 필요)')
+    .setContexts(InteractionContextType.Guild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+    .addStringOption((o) => o.setName('이모지').setDescription('반응으로 달 이모지 (예: 👍 또는 서버 이모지)').setRequired(true))
+    .addRoleOption((o) => o.setName('역할').setDescription('지급할 역할 (비워 두면 이 이모지 연결을 삭제)')),
+
+  new SlashCommandBuilder()
+    .setName('역할지급설정')
+    .setDescription('역할 지급 방식을 확인하거나 변경합니다. (역할 관리 권한 필요)')
+    .setContexts(InteractionContextType.Guild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
+    .addBooleanOption((o) =>
+      o.setName('토글').setDescription('true 면 반응을 취소할 때 역할도 회수, false 면 한 번 받은 역할 유지'),
+    )
+    .addBooleanOption((o) =>
+      o.setName('하나만').setDescription('true 면 이 메시지의 역할 중 하나만 가질 수 있음 (다른 걸 누르면 이전 역할 회수)'),
+    ),
+
   // 메시지 우클릭 > 앱 > 어록 저장
   new ContextMenuCommandBuilder()
     .setName(SAVE_MENU_NAME)

@@ -16,6 +16,7 @@ import * as online from './online';
 import * as profile from './profile';
 import * as welcome from './welcome';
 import * as quotes from './quotes';
+import * as reactionRoles from './reactionRoles';
 
 const MAX_ALARMS_PER_USER = 100;
 const CHECK_INTERVAL_MS = 5_000;
@@ -35,9 +36,10 @@ const client = new Client({
     GatewayIntentBits.GuildInvites, // 초대 링크 생성/삭제
     // 접속 시간 추적 (온라인/방해금지 상태). 개발자 포털에서 'PRESENCE INTENT' 도 켜야 해요.
     GatewayIntentBits.GuildPresences,
+    GatewayIntentBits.GuildMessageReactions, // 반응 역할 (이모지 반응으로 역할 지급)
   ],
   // 봇이 켜지기 전에 올라온 메시지가 수정/삭제되어도 이벤트를 받기 위한 설정
-  partials: [Partials.Message, Partials.Channel, Partials.GuildMember, Partials.User],
+  partials: [Partials.Message, Partials.Channel, Partials.GuildMember, Partials.User, Partials.Reaction],
 });
 initLavalink(client); // 노래 재생 서버 (로그인할 때 같이 접속해요)
 db.init(); // DB 열기 + 봇 중복 실행 방지
@@ -245,6 +247,18 @@ client.on('interactionCreate', async (interaction) => {
       return quotes.show(interaction);
     }
 
+    if (interaction.commandName === '역할지급메세지') {
+      return reactionRoles.setMessage(interaction);
+    }
+
+    if (interaction.commandName === '역할지급이모지') {
+      return reactionRoles.setEmoji(interaction);
+    }
+
+    if (interaction.commandName === '역할지급설정') {
+      return reactionRoles.configure(interaction);
+    }
+
     if (interaction.commandName === '알람설정') {
       const timeInput = interaction.options.getString('시각', true);
       const message = interaction.options.getString('메시지', true);
@@ -320,6 +334,7 @@ shop.register(client); // 상점 (관리자 패스 만료 처리)
 tts.register(client); // TTS 채팅 읽기
 online.register(client); // 접속 시간 추적 + 매일 00시 보고
 welcome.register(client); // 입장/퇴장 안내 (@everyone + 프로필)
+reactionRoles.register(client); // 반응 역할 (이모지 반응 → 역할 지급)
 
 client.once('clientReady', async (c) => {
   console.log(`로그인: ${c.user.tag} / 저장된 알람 ${store.count()}개`);

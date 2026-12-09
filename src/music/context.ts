@@ -10,7 +10,6 @@ export const musicCommands = new Collection<string, MusicCommand>();
 export const CMD = {
   play: '음악재생',
   playlist: '음악재생목록',
-  search: '음악검색',
   queue: '음악대기열',
   nowplaying: '음악현재곡',
   skip: '음악건너뛰기',

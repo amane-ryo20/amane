@@ -16,6 +16,7 @@ import {
 } from 'discord.js';
 import { getDb, getSettings, setSetting, transaction } from './db';
 import { CURRENCY, getMember, levelInfo, putMember, resetPoints } from './leveling';
+import { syncTierRole } from './levelRoles';
 
 const DAY = 24 * 60 * 60 * 1000;
 const PASS_CHECK_INTERVAL_MS = 60_000;
@@ -97,13 +98,14 @@ export const ITEMS: Item[] = [
   {
     id: 'level_reset',
     name: '본인 레벨 초기화권',
-    price: 10_000,
+    price: 200,
     description: '레벨과 포인트를 0으로 되돌립니다. 레벨업 크레딧도 1레벨부터 다시 지급됩니다. (잔액은 유지)',
     async check(ctx) {
       return getMember(ctx.guildId, ctx.member.id).points > 0 ? null : '선생님은 이미 레벨 0입니다.';
     },
     async apply(ctx) {
       const before = resetPoints(ctx.guildId, ctx.member.id);
+      await syncTierRole(ctx.member, 0);
       return `<@${ctx.member.id}>선생님이 **${this.name}** 을(를) 사용했습니다. (레벨 ${levelInfo(before).level} → 0)`;
     },
   },

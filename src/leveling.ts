@@ -12,6 +12,7 @@ import {
   type SendableChannels,
 } from 'discord.js';
 import { getDb, getSettings, migrateJson, setSetting, transaction } from './db';
+import { syncTierRole } from './levelRoles';
 
 const VOICE_INTERVAL_MS = 60_000; // 1분
 export const CURRENCY = '크레딧';
@@ -169,6 +170,7 @@ function onMessage(message: Message): void {
 
   try {
     const up = addPoint(message.guildId, message.author.id);
+    if (message.member) void syncTierRole(message.member, up?.level ?? levelInfo(getMember(message.guildId, message.author.id).points).level);
     if (up) {
       void announce(message.guild, message.channel.isSendable() ? message.channel : null, message.author.id, up);
     }
@@ -186,6 +188,7 @@ function voiceTick(client: Client): void {
 
       try {
         const up = addPoint(guild.id, state.id);
+        void syncTierRole(state.member, up?.level ?? levelInfo(getMember(guild.id, state.id).points).level);
         // 안내 채널이 없으면 그 음성 채널의 채팅에 알려드려요.
         if (up) void announce(guild, channel.isSendable() ? channel : null, state.id, up);
       } catch (err) {
@@ -339,6 +342,8 @@ export async function resetLevels(interaction: ChatInputCommandInteraction): Pro
   if (interaction.options.getSubcommand() === '유저') {
     const user = interaction.options.getUser('선생님', true);
     const before = resetPoints(guildId, user.id);
+    const member = await interaction.guild!.members.fetch(user.id).catch(() => null);
+    if (member) await syncTierRole(member, 0);
     return interaction.reply({
       content: `<@${user.id}>선생님의 레벨을 초기화했습니다. (레벨 ${levelInfo(before).level}, ${before}포인트 → 0)`,
       allowedMentions: { parse: [] },
@@ -350,7 +355,21 @@ export async function resetLevels(interaction: ChatInputCommandInteraction): Pro
       'UPDATE members SET points = 0, rewarded_level = 0 WHERE guild_id = ? AND (points > 0 OR rewarded_level > 0)',
     )
     .run(guildId);
+  void syncAllTierRoles(interaction.guild!);
   return interaction.reply({ content: `이 서버의 모든 선생님(${changes}명)의 레벨을 초기화했습니다.` });
+}
+
+/** 서버의 모든 멤버에게 레벨에 맞는 등급 역할을 맞춰 줘요. (봇이 켜질 때, 전체 초기화 후) */
+async function syncAllTierRoles(guild: Guild): Promise<void> {
+  try {
+    const members = await guild.members.fetch();
+    for (const member of members.values()) {
+      if (member.user.bot) continue;
+      await syncTierRole(member, levelInfo(getMember(guild.id, member.id).points).level);
+    }
+  } catch (err) {
+    console.error(`[등급 역할] ${guild.name} 전체 맞추기 실패:`, err instanceof Error ? err.message : err);
+  }
 }
 
 // ───────────────────────── 등록 ─────────────────────────
@@ -359,5 +378,6 @@ export function register(client: Client): void {
   client.on('messageCreate', onMessage);
   client.once('clientReady', () => {
     setInterval(() => voiceTick(client), VOICE_INTERVAL_MS);
+    for (const guild of client.guilds.cache.values()) void syncAllTierRoles(guild);
   });
 }
