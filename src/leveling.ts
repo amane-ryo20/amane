@@ -84,6 +84,20 @@ export function putMember(guildId: string, userId: string, m: Member): void {
     .run(guildId, userId, m.points, m.credits, m.rewarded_level, m.notify);
 }
 
+/**
+ * 크레딧을 delta 만큼 더하거나 빼요. (게임 판돈, 상금 등)
+ * 빼야 하는데 잔액이 모자라면 아무것도 바꾸지 않고 false 를 돌려줘요.
+ */
+export function addCredits(guildId: string, userId: string, delta: number): boolean {
+  return transaction(() => {
+    const m = getMember(guildId, userId);
+    if (m.credits + delta < 0) return false;
+    m.credits += delta;
+    putMember(guildId, userId, m);
+    return true;
+  });
+}
+
 /** 서버 순위와 바로 위 사람까지 남은 포인트 */
 function rankInfo(guildId: string, points: number): { rank: number; gap: number | null } {
   const db = getDb();
@@ -115,12 +129,12 @@ interface LevelUp {
   notify: boolean;
 }
 
-/** 포인트를 1 더하고, 레벨이 올랐으면 새 레벨과 받은 크레딧을 돌려줘요. */
-function addPoint(guildId: string, userId: string): LevelUp | null {
+/** 포인트를 amount 만큼 더하고, 레벨이 올랐으면 새 레벨과 받은 크레딧을 돌려줘요. */
+function addPoint(guildId: string, userId: string, amount = 1): LevelUp | null {
   return transaction(() => {
     const m = getMember(guildId, userId);
     const oldLevel = levelInfo(m.points).level;
-    m.points += 1;
+    m.points += amount;
     const newLevel = levelInfo(m.points).level;
 
     let reward = 0;
@@ -164,6 +178,17 @@ async function announce(guild: Guild, fallback: SendableChannels | null, userId:
 }
 
 // ───────────────────────── 포인트 지급 ─────────────────────────
+/** 다른 기능(예: 접속 시간 순위 보상)에서 포인트를 한꺼번에 줄 때 써요. 레벨이 오르면 안내도 보내요. */
+export async function grantPoints(
+  guild: Guild,
+  userId: string,
+  amount: number,
+  fallback: SendableChannels | null,
+): Promise<void> {
+  const up = addPoint(guild.id, userId, amount);
+  if (up) await announce(guild, fallback, userId, up);
+}
+
 function onMessage(message: Message): void {
   if (!message.inGuild() || message.author.bot || message.system) return;
 

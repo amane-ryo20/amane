@@ -107,7 +107,7 @@ export function getDb(): DatabaseSync {
       PRIMARY KEY (guild_id, user_id)
     );
 
-    -- 서버별 설정 (레벨업 안내 채널, 관리자 패스로 줄 역할, 료 소환권 대상)
+    -- 서버별 설정 (레벨업 안내 채널, 관리자 패스로 줄 역할, 설탕 소환권 대상)
     CREATE TABLE IF NOT EXISTS guild_settings (
       guild_id         TEXT PRIMARY KEY,
       level_channel_id TEXT,
@@ -126,12 +126,6 @@ export function getDb(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS purchases_user ON purchases (guild_id, user_id);
 
-    -- 선생님별 숙제 체크리스트 항목 (JSON 문자열 배열)
-    CREATE TABLE IF NOT EXISTS homework (
-      user_id TEXT PRIMARY KEY,
-      items   TEXT NOT NULL
-    );
-
     -- 관리자 패스로 준 역할. 기한이 지나면 자동으로 회수해요.
     CREATE TABLE IF NOT EXISTS role_passes (
       guild_id   TEXT NOT NULL,
@@ -139,6 +133,14 @@ export function getDb(): DatabaseSync {
       role_id    TEXT NOT NULL,
       expires_at INTEGER NOT NULL,
       PRIMARY KEY (guild_id, user_id, role_id)
+    );
+
+    -- 상점에서 만든 개인역할 (선생님마다 하나)
+    CREATE TABLE IF NOT EXISTS personal_roles (
+      guild_id TEXT NOT NULL,
+      user_id  TEXT NOT NULL,
+      role_id  TEXT NOT NULL,
+      PRIMARY KEY (guild_id, user_id)
     );
 
     -- 어록 (메시지 우클릭 > 앱 > 어록 저장)

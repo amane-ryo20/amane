@@ -17,7 +17,7 @@ const command: MusicCommand = {
     .setDescription(i18n.__('help.description'))
     .setContexts(InteractionContextType.Guild),
   execute(interaction: ChatInputCommandInteraction) {
-    // 알람/숙제/핑 같은 기본 명령어 + 음악 명령어(도움말 자신은 제외)를 나눠서 보여 드려요.
+    // 알람/핑 같은 기본 명령어 + 음악 명령어(도움말 자신은 제외)를 나눠서 보여 드려요.
     // 우클릭 앱 명령어(어록 저장 등)는 설명이 없어서 따로 안내해요.
     const misc = alarmCommands.map((c) =>
       'description' in c ? line(c.name, c.description) : `**메시지 우클릭 > 앱 > ${c.name}**`,

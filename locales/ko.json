@@ -13,7 +13,7 @@
     "description": "아마네가 지원하는 명령어 목록을 안내합니다.",
     "embedTitle": "{botname} 도움말",
     "embedDescription": "선생님, 아마네가 지원하는 명령어 목록입니다.",
-    "groupMisc": "알람, 숙제, 기타",
+    "groupMisc": "알람, 기타",
     "groupMusic": "음악"
   },
   "invite": {

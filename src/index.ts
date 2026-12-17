@@ -4,7 +4,6 @@ import * as db from './db';
 import * as store from './store';
 import type { Alarm } from './store';
 import { parseKst, DAY } from './time';
-import * as homework from './homework';
 import * as logger from './logger';
 import * as leveling from './leveling';
 import * as shop from './shop';
@@ -16,6 +15,9 @@ import * as online from './online';
 import * as profile from './profile';
 import * as welcome from './welcome';
 import * as quotes from './quotes';
+import * as updown from './updown';
+import * as slot from './slot';
+import * as roulette from './roulette';
 
 const MAX_ALARMS_PER_USER = 100;
 const CHECK_INTERVAL_MS = 5_000;
@@ -94,23 +96,6 @@ async function tick(): Promise<void> {
 // 모든 응답은 채널의 모두에게 보이는 일반 메시지로 전송됩니다.
 client.on('interactionCreate', async (interaction) => {
   try {
-    // 숙제 체크리스트 버튼
-    if (interaction.isButton()) {
-      await homework.handleButton(interaction);
-      return;
-    }
-
-    // 숙제생성 창에서 저장
-    if (interaction.isModalSubmit()) {
-      await homework.handleModal(interaction);
-      return;
-    }
-
-    // 자동완성: 숙제수정의 "번호"
-    if (interaction.isAutocomplete() && interaction.commandName === '숙제수정') {
-      return homework.autocomplete(interaction);
-    }
-
     // 자동완성: /어록 의 "어록"
     if (interaction.isAutocomplete() && interaction.commandName === '어록') {
       return quotes.autocomplete(interaction);
@@ -169,18 +154,6 @@ client.on('interactionCreate', async (interaction) => {
       });
     }
 
-    if (interaction.commandName === '숙제') {
-      return homework.start(interaction);
-    }
-
-    if (interaction.commandName === '숙제생성') {
-      return homework.openCreateModal(interaction);
-    }
-
-    if (interaction.commandName === '숙제수정') {
-      return homework.edit(interaction);
-    }
-
     if (interaction.commandName === '레벨') {
       return leveling.showLevel(interaction);
     }
@@ -195,6 +168,18 @@ client.on('interactionCreate', async (interaction) => {
 
     if (interaction.commandName === '레벨채널') {
       return leveling.setLevelChannel(interaction);
+    }
+
+    if (interaction.commandName === '게임업다운') {
+      return updown.start(interaction);
+    }
+
+    if (interaction.commandName === '게임슬롯머신') {
+      return slot.play(interaction);
+    }
+
+    if (interaction.commandName === '게임러시안룰렛') {
+      return roulette.start(interaction);
     }
 
     if (interaction.commandName === '상점구매') {

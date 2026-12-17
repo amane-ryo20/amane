@@ -5,9 +5,11 @@ import {
   InteractionContextType,
   PermissionFlagsBits,
 } from 'discord.js';
-import { MAX_ITEMS, MAX_ITEM_LENGTH } from './homework';
 import { SAVE_MENU_NAME } from './quotes';
 import { MAX_REVIEW_LENGTH } from './profile';
+import { MIN_BET } from './updown';
+import { SLOT_MIN_BET } from './slot';
+import { ROULETTE_MIN_BET } from './roulette';
 
 export const commands = [
   new SlashCommandBuilder()
@@ -54,51 +56,6 @@ export const commands = [
     .setContexts(InteractionContextType.Guild),
 
   new SlashCommandBuilder()
-    .setName('숙제')
-    .setDescription('내 숙제 체크리스트를 표시합니다.')
-    .setContexts(InteractionContextType.Guild),
-
-  new SlashCommandBuilder()
-    .setName('숙제생성')
-    .setDescription('숙제 체크리스트를 생성합니다. (한 줄에 하나씩 항목 입력)')
-    .setContexts(InteractionContextType.Guild),
-
-  new SlashCommandBuilder()
-    .setName('숙제수정')
-    .setDescription('생성한 숙제 체크리스트의 항목을 추가, 삭제, 변경합니다.')
-    .setContexts(InteractionContextType.Guild)
-    .addSubcommand((s) =>
-      s
-        .setName('추가')
-        .setDescription('항목을 추가합니다.')
-        .addStringOption((o) =>
-          o.setName('항목').setDescription('추가할 숙제').setMaxLength(MAX_ITEM_LENGTH).setRequired(true),
-        )
-        .addIntegerOption((o) =>
-          o.setName('위치').setDescription('삽입할 위치 (비워 두면 맨 끝)').setMinValue(1).setMaxValue(MAX_ITEMS),
-        ),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName('삭제')
-        .setDescription('항목을 삭제합니다.')
-        .addIntegerOption((o) =>
-          o.setName('번호').setDescription('삭제할 항목 (목록에서 선택하십시오)').setAutocomplete(true).setRequired(true),
-        ),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName('변경')
-        .setDescription('항목의 내용을 변경합니다.')
-        .addIntegerOption((o) =>
-          o.setName('번호').setDescription('변경할 항목 (목록에서 선택하십시오)').setAutocomplete(true).setRequired(true),
-        )
-        .addStringOption((o) =>
-          o.setName('내용').setDescription('새 내용').setMaxLength(MAX_ITEM_LENGTH).setRequired(true),
-        ),
-    ),
-
-  new SlashCommandBuilder()
     .setName('레벨')
     .setDescription('선생님의 레벨과 포인트를 표시합니다. (채팅 1번 / 음성 1분 = 1포인트)')
     .setContexts(InteractionContextType.Guild)
@@ -130,12 +87,45 @@ export const commands = [
     .setContexts(InteractionContextType.Guild),
 
   new SlashCommandBuilder()
+    .setName('게임업다운')
+    .setDescription('다른 선생님과 크레딧을 걸고 업다운 승부를 합니다. (1~20, 기준 숫자보다 큰지 작은지 맞히기)')
+    .setContexts(InteractionContextType.Guild)
+    .addUserOption((o) => o.setName('상대').setDescription('승부할 선생님').setRequired(true))
+    .addIntegerOption((o) =>
+      o.setName('크레딧').setDescription(`각자 걸 크레딧 (${MIN_BET} 이상)`).setMinValue(MIN_BET).setRequired(true),
+    ),
+
+  new SlashCommandBuilder()
+    .setName('게임슬롯머신')
+    .setDescription('크레딧을 걸고 슬롯머신을 돌립니다. 그림 3개가 모두 같으면 건 크레딧의 2배를 받습니다.')
+    .setContexts(InteractionContextType.Guild)
+    .addIntegerOption((o) =>
+      o
+        .setName('크레딧')
+        .setDescription(`걸 크레딧 (${SLOT_MIN_BET} 이상)`)
+        .setMinValue(SLOT_MIN_BET)
+        .setRequired(true),
+    ),
+
+  new SlashCommandBuilder()
+    .setName('게임러시안룰렛')
+    .setDescription('2~6명이 크레딧을 걸고 러시안룰렛을 합니다. 걸린 사람의 판돈을 나머지가 나눠 가집니다.')
+    .setContexts(InteractionContextType.Guild)
+    .addIntegerOption((o) =>
+      o
+        .setName('크레딧')
+        .setDescription(`각자 걸 크레딧 (${ROULETTE_MIN_BET} 이상)`)
+        .setMinValue(ROULETTE_MIN_BET)
+        .setRequired(true),
+    ),
+
+  new SlashCommandBuilder()
     .setName('상점설정')
     .setDescription('상점 설정을 확인하거나 변경합니다. (관리자 전용)')
     .setContexts(InteractionContextType.Guild)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addRoleOption((o) => o.setName('관리자역할').setDescription('관리자 패스로 잠시 줄 역할'))
-    .addUserOption((o) => o.setName('료').setDescription('료 소환권으로 부를 선생님')),
+    .addUserOption((o) => o.setName('설탕').setDescription('설탕 소환권으로 부를 선생님')),
 
   new SlashCommandBuilder()
     .setName('크레딧')
