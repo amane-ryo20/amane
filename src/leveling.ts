@@ -187,6 +187,8 @@ export async function grantPoints(
   fallback: SendableChannels | null,
 ): Promise<void> {
   const up = addPoint(guild.id, userId, amount);
+  const member = await guild.members.fetch(userId).catch(() => null);
+  if (member) await syncTierRole(member, up?.level ?? levelInfo(getMember(guild.id, userId).points).level);
   if (up) await announce(guild, fallback, userId, up);
 }
 
