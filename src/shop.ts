@@ -21,6 +21,7 @@ import {
 } from 'discord.js';
 import { getDb, getSettings, setSetting, transaction } from './db';
 import { CURRENCY, getMember, levelInfo, putMember, resetPoints } from './leveling';
+import { syncTierRole } from './levelRoles';
 
 const DAY = 24 * 60 * 60 * 1000;
 const PASS_CHECK_INTERVAL_MS = 60_000;
@@ -141,6 +142,7 @@ export const ITEMS: Item[] = [
     },
     async apply(ctx) {
       const before = resetPoints(ctx.guildId, ctx.member.id);
+      await syncTierRole(ctx.member, 0);
       return `<@${ctx.member.id}>선생님이 **${this.name}** 을(를) 사용했습니다. (레벨 ${levelInfo(before).level} → 0)`;
     },
   },

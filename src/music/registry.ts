@@ -15,7 +15,6 @@ import playlist from './commands/playlist';
 import queue from './commands/queue';
 import remove from './commands/remove';
 import resume from './commands/resume';
-import search from './commands/search';
 import shuffle from './commands/shuffle';
 import skip from './commands/skip';
 import skipto from './commands/skipto';
@@ -27,7 +26,6 @@ import volume from './commands/volume';
 const all: MusicCommand[] = [
   play,
   playlist,
-  search,
   queue,
   nowplaying,
   skip,
