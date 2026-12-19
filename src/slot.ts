@@ -7,7 +7,7 @@ import { CURRENCY, addCredits, getMember } from './leveling';
 
 export const SLOT_MIN_BET = 100;
 const PAYOUT = 2; // 성공하면 건 크레딧의 몇 배를 주는지
-const SYMBOLS = ['🍒', '🍋', '🔔', '💎'];
+const SYMBOLS = ['🍒', '🍋'];
 const BLANK = '❔';
 const FRAME_MS = 700;
 const COLOR = '#FF6B9A';
