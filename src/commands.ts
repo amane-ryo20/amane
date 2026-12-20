@@ -98,7 +98,7 @@ export const commands = [
 
   new SlashCommandBuilder()
     .setName('게임슬롯머신')
-    .setDescription('크레딧을 걸고 7칸 슬롯머신을 돌립니다. 족보에 따라 0~10배를 돌려받습니다.')
+    .setDescription('크레딧을 걸고 7칸 슬롯머신을 돌립니다. 족보에 따라 -10~100배가 적용됩니다.')
     .setContexts(InteractionContextType.Guild)
     .addIntegerOption((o) =>
       o
