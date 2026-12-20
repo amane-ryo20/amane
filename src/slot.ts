@@ -1,6 +1,7 @@
 // 슬롯머신: /게임슬롯머신 크레딧:<SLOT_MIN_BET ~ SLOT_MAX_BET>
 // 7칸에 레몬·문양 4종이 나오고, 족보에 따라 건 크레딧 × 배수(원금 포함)를 돌려받아요.
-// 레몬 7개(LEGEND LEMON)만은 음수 배수라, 건 크레딧의 10배를 잃어요. (잔액은 0 아래로 내려가지 않아요)
+// 레몬 족보는 음수 배수라 잃는 총액이에요. LEMON(레몬 4~6개)은 판돈만, LEGEND LEMON(레몬 7개)은 판돈의 10배를 잃어요.
+// (잔액은 0 아래로 내려가지 않아요)
 // 족보·확률·배수·판정 순서·내림 규칙은 slotRules.ts 맨 위 주석에 정리돼 있어요.
 import { EmbedBuilder, MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
 import { transaction } from './db';

@@ -26,20 +26,22 @@
 // 그래서 LOW 는 정확히 "문양 4종 1개씩 + 레몬 3개" 하나의 모양뿐이에요.
 //
 // ── 확률 배분 ───────────────────────────────────────────
-// 기대 환급률(RTP) 정확히 100% 인 표예요. (LOW·LEMON·LEGEND LEMON 은 고정하고 JACKPOT 비율로 맞춤)
-// 당첨 족보는 모두 1배보다 커서, 당첨되면 항상 돈이 불어나요. 잃는 건 LOW(꽝)와 LEGEND LEMON 뿐이에요.
+// 기대 환급률(RTP) 정확히 109% 인 표예요.
+// 문양 족보는 모두 1배보다 커서, 나오면 항상 돈이 불어나요.
+// 잃는 건 LOW(꽝)·LEMON(-1배, 판돈만 잃음 = 꽝과 같은 결과)·LEGEND LEMON(-10배) 이에요.
 //   족보                 확률    배수    RTP 기여
-//   JACKPOT              0.57%   ×100    57.0%
+//   JACKPOT              0.77%   ×100    77.0%
 //   FULL HOUSE+TWO PAIR  0.50%   ×8       4.0%
 //   QUAD PLUS            0.80%   ×5       4.0%
 //   FULL HOUSE           2.40%   ×3       7.2%
 //   TWO PAIR             7.74%   ×2      15.48%
 //   PARTIAL 3            8.31%   ×1.2     9.972%
 //   PARTIAL 2           16.68%   ×1.1    18.348%
-//   LEMON               10.00%   ×1.1    11.0%
+//   LEMON               10.00%   ×-1      0.0%   (총 1배 손실 = 판돈만 잃음)
 //   LEGEND LEMON         3.00%   ×-10   -27.0%   (총 10배 손실 = 돌려받는 돈 −9배)
-//   LOW                 50.00%   ×0       0.0%
-//   합계               100.00%          100.0%
+//   LOW                 49.80%   ×0       0.0%
+//   합계               100.00%          109.0%
+// 환급률이 100% 를 넘어서, 슬롯을 많이 돌릴수록 서버 전체 크레딧은 늘어나요.
 // 배수가 높을수록 드물게 나오도록 순서를 맞췄어요.
 // 실제 환급률은 소수점 내림 때문에 조금 낮고, LEGEND LEMON 의 0 하한 때문에 조금 높을 수 있어요.
 // 합계가 정확히 1.0000 이 되도록 만분율 정수(weight)로 적어 두고, randomInt(10000) 으로 추첨해요.
@@ -56,7 +58,7 @@
 //   지급액 = floor(건 크레딧 × 배수)   ← 소수점은 내림
 //   순이익 = 지급액 − 건 크레딧        (1.2배 = 20% 이익, 0배 = 전부 잃음)
 // 음수 배수는 "잃는 총액" 기준이에요. (판돈 포함)
-//   순이익 = 건 크레딧 × 배수          (-10배 = 건 크레딧의 10배를 잃음, 100 걸면 −1,000)
+//   순이익 = 건 크레딧 × 배수          (-10배 = 건 크레딧의 10배를 잃음, 100 걸면 −1,000 / -1배 = 판돈만 잃음)
 //   잔액이 모자라면 0 까지만 빼요. (slot.ts 의 settle)
 // 배수는 부동소수점 오차가 없도록 10배 한 정수(MULT10)로 계산해요.
 import { randomInt } from 'node:crypto';
@@ -88,16 +90,16 @@ export interface Hand {
 }
 
 export const HANDS: readonly Hand[] = [
-  { id: 'LOW', name: 'LOW', weight: 5000, mult10: 0 },
+  { id: 'LOW', name: 'LOW', weight: 4980, mult10: 0 },
   { id: 'LEGEND_LEMON', name: 'LEGEND LEMON', weight: 300, mult10: -100 },
-  { id: 'LEMON', name: 'LEMON', weight: 1000, mult10: 11 },
+  { id: 'LEMON', name: 'LEMON', weight: 1000, mult10: -10 },
   { id: 'PARTIAL2', name: 'PARTIAL 2', weight: 1668, mult10: 11 },
   { id: 'TWO_PAIR', name: 'TWO PAIR', weight: 774, mult10: 20 },
   { id: 'PARTIAL3', name: 'PARTIAL 3', weight: 831, mult10: 12 },
   { id: 'FULL_HOUSE', name: 'FULL HOUSE', weight: 240, mult10: 30 },
   { id: 'FULL_HOUSE_TWO_PAIR', name: 'FULL HOUSE + TWO PAIR', weight: 50, mult10: 80 },
   { id: 'QUAD_PLUS', name: 'QUAD PLUS', weight: 80, mult10: 50 },
-  { id: 'JACKPOT', name: 'JACKPOT', weight: 57, mult10: 1000 },
+  { id: 'JACKPOT', name: 'JACKPOT', weight: 77, mult10: 1000 },
 ];
 
 const TOTAL_WEIGHT = HANDS.reduce((s, h) => s + h.weight, 0);
