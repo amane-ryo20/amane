@@ -10,6 +10,7 @@ import * as shop from './shop';
 import { handleMusicCommand } from './music/registry';
 import { initLavalink } from './music/lavalink';
 import * as tts from './tts';
+import { handleRtt } from './rtt';
 import { ban } from './ban';
 import * as online from './online';
 import * as profile from './profile';
@@ -142,6 +143,9 @@ client.on('interactionCreate', async (interaction) => {
     // TTS 명령어 (/음성모델설정 등)
     if (await tts.handleCommand(interaction)) return;
 
+    if (interaction.commandName === 'rtt') {
+      return handleRtt(interaction);
+    }
     if (interaction.commandName === '핑') {
       await interaction.reply({ content: '확인 중입니다. 잠시 기다려 주십시오, 선생님.' });
       const sent = await interaction.fetchReply();

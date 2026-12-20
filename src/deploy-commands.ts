@@ -3,9 +3,10 @@ import { REST, Routes } from 'discord.js';
 import { commands as baseCommands } from './commands';
 import { musicCommandData } from './music/registry';
 import { ttsCommandData } from './tts';
+import { rttCommandData } from './rtt';
 
 // 기본 명령어(알람/핑) + 음악 명령어 + TTS 명령어를 한 번에 등록해요.
-const commands = [...baseCommands, ...musicCommandData, ...ttsCommandData];
+const commands = [...baseCommands, ...musicCommandData, ...ttsCommandData, ...rttCommandData];
 
 const { DISCORD_TOKEN, CLIENT_ID, GUILD_ID } = process.env;
 if (!DISCORD_TOKEN || !CLIENT_ID) {
