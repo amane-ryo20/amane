@@ -23,13 +23,12 @@ jobs:
           COMMIT_MSG: ${{ github.event.head_commit.message || 'manual run' }}
         run: |
           [ -n "$DISCORD_WEBHOOK" ] || exit 0
-          jq -n \
-            --arg commit "${GITHUB_SHA::7}" \
-            --arg msg "$COMMIT_MSG" \
-            --arg actor "$GITHUB_ACTOR" \
-            --arg url "$RUN_URL" \
-            '{embeds:[{title:"🚀 Deploy started",color:3447003,url:$url,
-              fields:[{name:"Commit",value:$commit,inline:true},{name:"By",value:$actor,inline:true},{name:"Message",value:($msg|.[0:200])}]}]}' \
+          now=$(date -u +'%Y-%m-%d %H:%M:%S UTC')
+          desc=$(printf '**Workflow:** %s\n**Actor:** %s\n**Commit:** [%s](%s/%s/commit/%s)\n**Message:** %s\n**Logs:** [View Progress](%s)\n**Timestamp:** %s' \
+            "$GITHUB_WORKFLOW" "$GITHUB_ACTOR" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" \
+            "$(printf '%s' "$COMMIT_MSG" | head -n1 | cut -c1-200)" "$RUN_URL" "$now")
+          jq -n --arg title "⏳ Deployment Started: $APP_NAME" --arg desc "$desc" --arg ts "$(date -u +%FT%TZ)" \
+            '{embeds:[{title:$title,description:$desc,color:16753920,timestamp:$ts}]}' \
           | curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK" || true
 
       - name: Set up SSH key
@@ -57,6 +56,7 @@ jobs:
               "$DEPLOY_USER@$DEPLOY_HOST" 2>&1 | tee deploy.log
 
       - name: Verify restart
+        id: verify
         run: |
           set -u
 
@@ -78,6 +78,7 @@ jobs:
           uptime=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$8); print $8}')
           pid=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$7); print $7}')
           echo "status=$status uptime=$uptime pid=$pid"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
 
           if [ "$status" != "online" ]; then
             echo "::error::'${APP_NAME}' status is '$status', expected 'online'"
@@ -100,20 +101,23 @@ jobs:
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
+          PM2_STATUS: ${{ steps.verify.outputs.status }}
         run: |
           [ -n "$DISCORD_WEBHOOK" ] || exit 0
+          now=$(date -u +'%Y-%m-%d %H:%M:%S UTC')
+          commit_link="[${GITHUB_SHA::7}]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)"
           if [ "$JOB_STATUS" = "success" ]; then
-            title="✅ Deploy succeeded"; color=3066993
+            title="✅ Deployment Successful: $APP_NAME"; color=5763719
+            desc=$(printf '**Status:** %s\n**Commit:** %s\n**Logs:** [View Run](%s)\n**Timestamp:** %s' \
+              "${PM2_STATUS:-unknown}" "$commit_link" "$RUN_URL" "$now")
           else
-            title="❌ Deploy failed ($JOB_STATUS)"; color=15158332
+            title="❌ Deployment Failed: $APP_NAME"; color=15548997
+            tail=$(tail -n 25 deploy.log 2>/dev/null | tail -c 1200 || true)
+            desc=$(printf '**Status:** %s\n**Commit:** %s\n**Logs:** [View Run](%s)\n**Timestamp:** %s\n```\n%s\n```' \
+              "${PM2_STATUS:-$JOB_STATUS}" "$commit_link" "$RUN_URL" "$now" "${tail:-no output}")
           fi
-          tail=$(tail -n 25 deploy.log 2>/dev/null | tail -c 1500 || true)
-          jq -n \
-            --arg title "$title" --argjson color "$color" \
-            --arg commit "${GITHUB_SHA::7}" --arg url "$RUN_URL" \
-            --arg log "${tail:-no output}" \
-            '{embeds:[{title:$title,color:$color,url:$url,
-              fields:[{name:"Commit",value:$commit,inline:true},{name:"Log (tail)",value:("```\n"+$log+"\n```")}]}]}' \
+          jq -n --arg title "$title" --arg desc "$desc" --argjson color "$color" --arg ts "$(date -u +%FT%TZ)" \
+            '{embeds:[{title:$title,description:$desc,color:$color,timestamp:$ts}]}' \
           | curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK" || true
 
       - name: Upload deploy log
