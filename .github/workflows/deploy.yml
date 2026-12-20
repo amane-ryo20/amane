@@ -75,8 +75,8 @@ jobs:
           echo "pm2 row: $row"
 
           status=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$10); print $10}')
-          uptime=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$7); print $7}')
-          pid=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$6); print $6}')
+          uptime=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$8); print $8}')
+          pid=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$7); print $7}')
           echo "status=$status uptime=$uptime pid=$pid"
 
           if [ "$status" != "online" ]; then
