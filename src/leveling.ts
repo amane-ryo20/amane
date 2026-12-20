@@ -271,6 +271,33 @@ export async function showCredits(interaction: ChatInputCommandInteraction): Pro
   });
 }
 
+/** /크레딧지급 한 번에 줄 수 있는 최대 크레딧 */
+export const GIVE_MAX = 1_000_000;
+
+/** /크레딧지급 — 관리자가 선생님에게 크레딧을 지급해요. */
+export async function giveCredits(interaction: ChatInputCommandInteraction): Promise<unknown> {
+  // 디스코드 쪽 권한 설정과 별개로 한 번 더 확인해요.
+  if (!isAdmin(interaction)) return adminOnly(interaction);
+
+  const guildId = interaction.guildId!;
+  const user = interaction.options.getUser('선생님', true);
+  const amount = interaction.options.getInteger('크레딧', true);
+  const deny = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral });
+
+  if (user.bot) return deny('봇에게는 크레딧을 지급할 수 없습니다.');
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > GIVE_MAX) {
+    return deny(`한 번에 1 ~ ${GIVE_MAX.toLocaleString('ko-KR')} ${CURRENCY}까지 지급할 수 있습니다.`);
+  }
+
+  addCredits(guildId, user.id, amount);
+  const balance = getMember(guildId, user.id).credits;
+  console.log(`[크레딧지급] ${interaction.user.tag} → ${user.tag} +${amount} (잔액 ${balance})`);
+  return interaction.reply({
+    content: `<@${user.id}>선생님에게 **${amount.toLocaleString('ko-KR')} ${CURRENCY}**을(를) 지급했습니다. (보유: ${balance.toLocaleString('ko-KR')} ${CURRENCY})`,
+    allowedMentions: { users: [user.id] },
+  });
+}
+
 export async function showRanking(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const top = getDb()
     .prepare('SELECT user_id, points FROM members WHERE guild_id = ? AND points > 0 ORDER BY points DESC LIMIT 10')

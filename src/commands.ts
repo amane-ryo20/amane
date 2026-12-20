@@ -8,7 +8,8 @@ import {
 import { SAVE_MENU_NAME } from './quotes';
 import { MAX_REVIEW_LENGTH } from './profile';
 import { MIN_BET } from './updown';
-import { SLOT_MIN_BET } from './slot';
+import { SLOT_MAX_BET, SLOT_MIN_BET } from './slot';
+import { GIVE_MAX } from './leveling';
 import { ROULETTE_MIN_BET } from './roulette';
 
 export const commands = [
@@ -97,13 +98,14 @@ export const commands = [
 
   new SlashCommandBuilder()
     .setName('게임슬롯머신')
-    .setDescription('크레딧을 걸고 슬롯머신을 돌립니다. 그림 3개가 모두 같으면 건 크레딧의 2배를 받습니다.')
+    .setDescription('크레딧을 걸고 7칸 슬롯머신을 돌립니다. 족보에 따라 0~10배를 돌려받습니다.')
     .setContexts(InteractionContextType.Guild)
     .addIntegerOption((o) =>
       o
         .setName('크레딧')
-        .setDescription(`걸 크레딧 (${SLOT_MIN_BET} 이상)`)
+        .setDescription(`걸 크레딧 (${SLOT_MIN_BET} ~ ${SLOT_MAX_BET})`)
         .setMinValue(SLOT_MIN_BET)
+        .setMaxValue(SLOT_MAX_BET)
         .setRequired(true),
     ),
 
@@ -132,6 +134,22 @@ export const commands = [
     .setDescription('보유한 크레딧을 표시합니다. (레벨이 오를 때마다 지급됩니다)')
     .setContexts(InteractionContextType.Guild)
     .addUserOption((o) => o.setName('선생님').setDescription('다른 선생님의 크레딧을 확인할 때 선택하십시오.')),
+
+  new SlashCommandBuilder()
+    .setName('크레딧지급')
+    .setDescription('선생님에게 크레딧을 지급합니다. (관리자 전용)')
+    .setContexts(InteractionContextType.Guild)
+    // 관리자에게만 명령어가 보여요. (서버 설정 > 연동에서 바꿀 수 있어요)
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addUserOption((o) => o.setName('선생님').setDescription('크레딧을 받을 선생님').setRequired(true))
+    .addIntegerOption((o) =>
+      o
+        .setName('크레딧')
+        .setDescription(`지급할 크레딧 (1 ~ ${GIVE_MAX})`)
+        .setMinValue(1)
+        .setMaxValue(GIVE_MAX)
+        .setRequired(true),
+    ),
 
   new SlashCommandBuilder()
     .setName('레벨초기화')

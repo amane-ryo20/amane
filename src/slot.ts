@@ -1,67 +1,101 @@
-// 슬롯머신: /게임슬롯머신 크레딧:<100 이상>
-// 릴 3개가 모두 같은 그림이면 성공 → 건 크레딧의 2배를 받아요. (아니면 건 크레딧을 잃어요)
-// 그림이 SYMBOLS.length 개라서 성공 확률은 1 / (개수²) 예요. 4개면 1/16 = 6.25%.
-import { randomInt } from 'node:crypto';
+// 슬롯머신: /게임슬롯머신 크레딧:<SLOT_MIN_BET ~ SLOT_MAX_BET>
+// 7칸에 레몬·문양 4종이 나오고, 족보에 따라 건 크레딧 × 배수(원금 포함)를 돌려받아요.
+// 족보·확률·배수·판정 순서·내림 규칙은 slotRules.ts 맨 위 주석에 정리돼 있어요.
 import { EmbedBuilder, MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
-import { CURRENCY, addCredits, getMember } from './leveling';
+import { transaction } from './db';
+import { CURRENCY, getMember, putMember } from './leveling';
+import { REEL_COUNT, multText, payoutOf, spin, type Hand } from './slotRules';
 
-export const SLOT_MIN_BET = 100;
-const PAYOUT = 2; // 성공하면 건 크레딧의 몇 배를 주는지
-const SYMBOLS = ['🍒', '🍋'];
+export const SLOT_MIN_BET = 10;
+export const SLOT_MAX_BET = 100_000;
 const BLANK = '❔';
 const FRAME_MS = 700;
+/** 몇 칸씩 열어 보일지 (디스코드 메시지 수정 속도 제한 때문에 한 칸씩은 열지 않아요) */
+const REVEAL_STEPS = [3, 5, REEL_COUNT];
 const COLOR = '#FF6B9A';
+const WIN_COLOR = '#FFC83D';
 
 const fmt = (n: number): string => n.toLocaleString('ko-KR');
+const signed = (n: number): string => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : '±0');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * 같은 서버에서 같은 사람이 슬롯을 겹쳐 돌리지 못하게 막아요.
+ * (봇은 프로세스 하나로만 돌아서 메모리 잠금으로 충분해요. 크레딧 자체는 DB 트랜잭션이 지켜요.)
+ */
+const spinning = new Set<string>();
+
+/** 판돈 차감과 당첨금 지급을 한 트랜잭션에서 처리해요. 잔액이 모자라면 null. */
+function settle(guildId: string, userId: string, bet: number, payout: number): number | null {
+  return transaction(() => {
+    const m = getMember(guildId, userId);
+    if (m.credits < bet) return null;
+    m.credits += payout - bet;
+    putMember(guildId, userId, m);
+    return m.credits;
+  });
+}
 
 export async function play(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const guildId = interaction.guildId!;
   const userId = interaction.user.id;
   const bet = interaction.options.getInteger('크레딧', true);
+  const deny = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
-  if (bet < SLOT_MIN_BET) {
-    return interaction.reply({ content: `슬롯머신은 ${SLOT_MIN_BET} ${CURRENCY}부터 걸 수 있습니다.`, flags: MessageFlags.Ephemeral });
-  }
-  if (!addCredits(guildId, userId, -bet)) {
-    const have = getMember(guildId, userId).credits;
-    return interaction.reply({
-      content: `선생님의 ${CURRENCY}이(가) 부족합니다. (보유: ${fmt(have)} ${CURRENCY})`,
-      flags: MessageFlags.Ephemeral,
-    });
+  if (!Number.isSafeInteger(bet) || bet < SLOT_MIN_BET || bet > SLOT_MAX_BET) {
+    return deny(`슬롯머신은 ${fmt(SLOT_MIN_BET)} ~ ${fmt(SLOT_MAX_BET)} ${CURRENCY} 사이로 걸 수 있습니다.`);
   }
 
-  // 결과와 정산은 먼저 끝내 두고, 화면은 연출만 해요. (중간에 메시지 수정이 실패해도 크레딧은 정확해요)
-  const reels = Array.from({ length: 3 }, () => SYMBOLS[randomInt(SYMBOLS.length)]);
-  const win = reels.every((s) => s === reels[0]);
-  if (win) addCredits(guildId, userId, bet * PAYOUT);
-  const balance = getMember(guildId, userId).credits;
+  const key = `${guildId}:${userId}`;
+  if (spinning.has(key)) return deny('이미 슬롯머신이 돌아가고 있습니다. 결과가 나온 뒤에 다시 돌려 주세요.');
+  spinning.add(key);
 
-  const view = (shown: number, footer: string) =>
-    new EmbedBuilder()
-      .setTitle('🎰 슬롯머신')
-      .setDescription(
-        [
-          `<@${userId}>선생님 · 건 ${CURRENCY}: **${fmt(bet)}**`,
-          '',
-          `## | ${reels.map((s, i) => (i < shown ? s : BLANK)).join(' | ')} |`,
-          '',
-          footer,
-        ].join('\n'),
-      )
-      .setColor(COLOR);
+  try {
+    // 결과와 정산은 먼저 끝내 두고, 화면은 연출만 해요. (중간에 메시지 수정이 실패해도 크레딧은 정확해요)
+    const { hand, reels } = spin();
+    const payout = payoutOf(bet, hand.mult10);
+    const balance = settle(guildId, userId, bet, payout);
+    if (balance === null) {
+      const have = getMember(guildId, userId).credits;
+      return await deny(`선생님의 ${CURRENCY}이(가) 부족합니다. (보유: ${fmt(have)} ${CURRENCY})`);
+    }
 
-  await interaction.reply({ embeds: [view(0, '돌리는 중입니다...')], allowedMentions: { parse: [] } });
-  for (let shown = 1; shown < 3; shown++) {
+    const view = (shown: number, footer: string, color: typeof COLOR | typeof WIN_COLOR = COLOR) =>
+      new EmbedBuilder()
+        .setTitle('🎰 슬롯머신')
+        .setDescription(
+          [
+            `<@${userId}>선생님 · 건 ${CURRENCY}: **${fmt(bet)}**`,
+            '',
+            `## ${reels.map((s, i) => (i < shown ? s : BLANK)).join(' ')}`,
+            '',
+            footer,
+          ].join('\n'),
+        )
+        .setColor(color);
+
+    await interaction.reply({ embeds: [view(0, '돌리는 중입니다...')], allowedMentions: { parse: [] } });
+    for (const shown of REVEAL_STEPS.slice(0, -1)) {
+      await sleep(FRAME_MS);
+      await interaction.editReply({ embeds: [view(shown, '돌리는 중입니다...')] }).catch(() => null);
+    }
     await sleep(FRAME_MS);
-    await interaction.editReply({ embeds: [view(shown, '돌리는 중입니다...')] }).catch(() => null);
-  }
-  await sleep(FRAME_MS);
 
-  const result = win
-    ? `🎉 성공입니다! **${fmt(bet * PAYOUT)} ${CURRENCY}** 을(를) 받으셨습니다.`
-    : `아쉽습니다. ${fmt(bet)} ${CURRENCY}을(를) 잃으셨습니다.`;
-  return interaction
-    .editReply({ embeds: [view(3, `${result}\n보유 ${CURRENCY}: **${fmt(balance)}**`)] })
-    .catch(() => null);
+    return await interaction
+      .editReply({ embeds: [view(REEL_COUNT, resultText(hand, bet, payout, balance), payout > bet ? WIN_COLOR : COLOR)] })
+      .catch(() => null);
+  } finally {
+    spinning.delete(key);
+  }
+}
+
+function resultText(hand: Hand, bet: number, payout: number, balance: number): string {
+  const net = payout - bet;
+  const headline =
+    net > 0 ? `🎉 **${hand.name}**!` : net === 0 ? `**${hand.name}** · 본전입니다.` : `**${hand.name}** · 아쉽습니다.`;
+  return [
+    headline,
+    `배수: **×${multText(hand.mult10)}** · 지급: **${fmt(payout)} ${CURRENCY}** (${signed(net)})`,
+    `보유 ${CURRENCY}: **${fmt(balance)}**`,
+  ].join('\n');
 }

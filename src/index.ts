@@ -164,6 +164,10 @@ client.on('interactionCreate', async (interaction) => {
       return leveling.showCredits(interaction);
     }
 
+    if (interaction.commandName === '크레딧지급') {
+      return leveling.giveCredits(interaction);
+    }
+
     if (interaction.commandName === '레벨알림') {
       return leveling.setNotify(interaction);
     }
