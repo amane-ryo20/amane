@@ -1,0 +1,129 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_NAME: amane
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Notify start
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message || 'manual run' }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK" ] || exit 0
+          jq -n \
+            --arg commit "${GITHUB_SHA::7}" \
+            --arg msg "$COMMIT_MSG" \
+            --arg actor "$GITHUB_ACTOR" \
+            --arg url "$RUN_URL" \
+            '{embeds:[{title:"🚀 Deploy started",color:3447003,url:$url,
+              fields:[{name:"Commit",value:$commit,inline:true},{name:"By",value:$actor,inline:true},{name:"Message",value:($msg|.[0:200])}]}]}' \
+          | curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK" || true
+
+      - name: Set up SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/amane_deploy_key
+          chmod 600 ~/.ssh/amane_deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # The server-side key runs the deploy script (git pull + pm2 restart)
+      # and prints the pm2 table, so no remote command is passed here.
+      - name: Run remote deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -o pipefail
+          ssh -o IdentitiesOnly=yes -o IdentityAgent=none \
+              -o StrictHostKeyChecking=yes \
+              -o ConnectTimeout=15 \
+              -i ~/.ssh/amane_deploy_key \
+              "$DEPLOY_USER@$DEPLOY_HOST" 2>&1 | tee deploy.log
+
+      - name: Verify restart
+        run: |
+          set -u
+
+          # 1. pm2 reported the restart for this app
+          if ! grep -qE "\[PM2\] \[${APP_NAME}\]\([0-9]+\) ✓" deploy.log; then
+            echo "::error::pm2 did not report a successful restart of '${APP_NAME}'"
+            exit 1
+          fi
+
+          # 2. Find the app's row in the pm2 table and read its status
+          row=$(grep -E "│ +[0-9]+ +│ +${APP_NAME} +│" deploy.log | head -n1 || true)
+          if [ -z "$row" ]; then
+            echo "::error::'${APP_NAME}' not found in pm2 table"
+            exit 1
+          fi
+          echo "pm2 row: $row"
+
+          status=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$10); print $10}')
+          uptime=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$7); print $7}')
+          pid=$(echo "$row" | awk -F'│' '{gsub(/ /,"",$6); print $6}')
+          echo "status=$status uptime=$uptime pid=$pid"
+
+          if [ "$status" != "online" ]; then
+            echo "::error::'${APP_NAME}' status is '$status', expected 'online'"
+            exit 1
+          fi
+          if ! [[ "$pid" =~ ^[0-9]+$ ]] || [ "$pid" -eq 0 ]; then
+            echo "::error::'${APP_NAME}' has no running pid"
+            exit 1
+          fi
+
+          # 3. Uptime must be small, which shows the process was just restarted
+          case "$uptime" in
+            [0-9]s|[1-5][0-9]s) ;;
+            *) echo "::error::uptime '$uptime' suggests the process was not restarted"; exit 1 ;;
+          esac
+
+          echo "Deploy OK: ${APP_NAME} restarted and online"
+
+      - name: Notify result
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK" ] || exit 0
+          if [ "$JOB_STATUS" = "success" ]; then
+            title="✅ Deploy succeeded"; color=3066993
+          else
+            title="❌ Deploy failed ($JOB_STATUS)"; color=15158332
+          fi
+          tail=$(tail -n 25 deploy.log 2>/dev/null | tail -c 1500 || true)
+          jq -n \
+            --arg title "$title" --argjson color "$color" \
+            --arg commit "${GITHUB_SHA::7}" --arg url "$RUN_URL" \
+            --arg log "${tail:-no output}" \
+            '{embeds:[{title:$title,color:$color,url:$url,
+              fields:[{name:"Commit",value:$commit,inline:true},{name:"Log (tail)",value:("```\n"+$log+"\n```")}]}]}' \
+          | curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK" || true
+
+      - name: Upload deploy log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-log
+          path: deploy.log
+          if-no-files-found: ignore
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/amane_deploy_key
