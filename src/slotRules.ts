@@ -21,26 +21,26 @@
 //   9. LEMON                문양 일치 없음 & 4 ≤ 레몬 ≤ 6
 //  10. LOW                  문양 일치 없음 & 레몬 ≤ 3
 // 문양 일치가 하나라도 있으면 레몬 개수와 관계없이 1~7 중 하나예요.
-// (예: 🍋🍋🍋🍋♠♠♥ 는 LEMON(1.2배)이 아니라 PARTIAL 2(1.3배))
+// (예: 🍋🍋🍋🍋♠♠♥ 는 LEMON 이 아니라 PARTIAL 2)
 // 문양이 4종뿐이라 일치가 없으면 문양은 최대 4칸 → 레몬은 항상 3개 이상이에요.
 // 그래서 LOW 는 정확히 "문양 4종 1개씩 + 레몬 3개" 하나의 모양뿐이에요.
 //
 // ── 확률 배분 ───────────────────────────────────────────
-// 기대 환급률(RTP) 150% 에 맞춘 표예요.
+// 기대 환급률(RTP) 120% 에 맞춘 표예요.
 // 당첨 족보는 모두 1배보다 커서, 당첨되면 항상 돈이 불어나요. 잃는 건 LOW(꽝)와 LEGEND LEMON 뿐이에요.
 //   족보                 확률    배수    RTP 기여
-//   JACKPOT              0.10%   ×100    10.0%
-//   FULL HOUSE+TWO PAIR  0.50%   ×15      7.5%
-//   QUAD PLUS            0.80%   ×10      8.0%
-//   FULL HOUSE           2.40%   ×5      12.0%
-//   TWO PAIR             7.00%   ×3.2    22.4%
-//   PARTIAL 3           20.00%   ×1.7    34.0%
-//   PARTIAL 2           42.00%   ×1.3    54.6%
-//   LEMON                2.00%   ×1.2     2.4%
-//   LEGEND LEMON         0.10%   ×-10    -0.9%   (총 10배 손실 = 돌려받는 돈 −9배)
-//   LOW                 25.10%   ×0       0.0%
-//   합계               100.00%          150.0%
-// 배수가 높을수록 드물게 나오도록 순서를 맞췄어요. (FH+TP 15배가 QUAD 10배보다 드묾)
+//   JACKPOT              0.30%   ×100    30.0%
+//   FULL HOUSE+TWO PAIR  0.50%   ×8       4.0%
+//   QUAD PLUS            0.80%   ×5       4.0%
+//   FULL HOUSE           2.40%   ×3       7.2%
+//   TWO PAIR             7.50%   ×2      15.0%
+//   PARTIAL 3           20.00%   ×1.2    24.0%
+//   PARTIAL 2           33.00%   ×1.1    36.3%
+//   LEMON                2.00%   ×1.1     2.2%
+//   LEGEND LEMON         0.30%   ×-10    -2.7%   (총 10배 손실 = 돌려받는 돈 −9배)
+//   LOW                 33.20%   ×0       0.0%
+//   합계               100.00%          120.0%
+// 배수가 높을수록 드물게 나오도록 순서를 맞췄어요.
 // 환급률이 100% 를 넘어서, 슬롯을 많이 돌릴수록 서버 전체 크레딧은 늘어나요.
 // 실제 환급률은 소수점 내림 때문에 조금 낮고, LEGEND LEMON 의 0 하한 때문에 조금 높을 수 있어요.
 // 합계가 정확히 1.0000 이 되도록 만분율 정수(weight)로 적어 두고, randomInt(10000) 으로 추첨해요.
@@ -55,7 +55,7 @@
 // ── 정산 ───────────────────────────────────────────────
 // 0 이상인 배수는 "돌려받는 총액" 기준이에요. (원금 포함)
 //   지급액 = floor(건 크레딧 × 배수)   ← 소수점은 내림
-//   순이익 = 지급액 − 건 크레딧        (1.3배 = 30% 이익, 0배 = 전부 잃음)
+//   순이익 = 지급액 − 건 크레딧        (1.2배 = 20% 이익, 0배 = 전부 잃음)
 // 음수 배수는 "잃는 총액" 기준이에요. (판돈 포함)
 //   순이익 = 건 크레딧 × 배수          (-10배 = 건 크레딧의 10배를 잃음, 100 걸면 −1,000)
 //   잔액이 모자라면 0 까지만 빼요. (slot.ts 의 settle)
@@ -89,16 +89,16 @@ export interface Hand {
 }
 
 export const HANDS: readonly Hand[] = [
-  { id: 'LOW', name: 'LOW', weight: 2510, mult10: 0 },
-  { id: 'LEGEND_LEMON', name: 'LEGEND LEMON', weight: 10, mult10: -100 },
-  { id: 'LEMON', name: 'LEMON', weight: 200, mult10: 12 },
-  { id: 'PARTIAL2', name: 'PARTIAL 2', weight: 4200, mult10: 13 },
-  { id: 'TWO_PAIR', name: 'TWO PAIR', weight: 700, mult10: 32 },
-  { id: 'PARTIAL3', name: 'PARTIAL 3', weight: 2000, mult10: 17 },
-  { id: 'FULL_HOUSE', name: 'FULL HOUSE', weight: 240, mult10: 50 },
-  { id: 'FULL_HOUSE_TWO_PAIR', name: 'FULL HOUSE + TWO PAIR', weight: 50, mult10: 150 },
-  { id: 'QUAD_PLUS', name: 'QUAD PLUS', weight: 80, mult10: 100 },
-  { id: 'JACKPOT', name: 'JACKPOT', weight: 10, mult10: 1000 },
+  { id: 'LOW', name: 'LOW', weight: 3320, mult10: 0 },
+  { id: 'LEGEND_LEMON', name: 'LEGEND LEMON', weight: 30, mult10: -100 },
+  { id: 'LEMON', name: 'LEMON', weight: 200, mult10: 11 },
+  { id: 'PARTIAL2', name: 'PARTIAL 2', weight: 3300, mult10: 11 },
+  { id: 'TWO_PAIR', name: 'TWO PAIR', weight: 750, mult10: 20 },
+  { id: 'PARTIAL3', name: 'PARTIAL 3', weight: 2000, mult10: 12 },
+  { id: 'FULL_HOUSE', name: 'FULL HOUSE', weight: 240, mult10: 30 },
+  { id: 'FULL_HOUSE_TWO_PAIR', name: 'FULL HOUSE + TWO PAIR', weight: 50, mult10: 80 },
+  { id: 'QUAD_PLUS', name: 'QUAD PLUS', weight: 80, mult10: 50 },
+  { id: 'JACKPOT', name: 'JACKPOT', weight: 30, mult10: 1000 },
 ];
 
 const TOTAL_WEIGHT = HANDS.reduce((s, h) => s + h.weight, 0);
