@@ -26,7 +26,7 @@
 // 그래서 LOW 는 정확히 "문양 4종 1개씩 + 레몬 3개" 하나의 모양뿐이에요.
 //
 // ── 확률 배분 ───────────────────────────────────────────
-// 기대 환급률(RTP) 120% 에 맞춘 표예요.
+// 기대 환급률(RTP) 약 99.3% 인 표예요.
 // 당첨 족보는 모두 1배보다 커서, 당첨되면 항상 돈이 불어나요. 잃는 건 LOW(꽝)와 LEGEND LEMON 뿐이에요.
 //   족보                 확률    배수    RTP 기여
 //   JACKPOT              0.30%   ×100    30.0%
@@ -34,14 +34,13 @@
 //   QUAD PLUS            0.80%   ×5       4.0%
 //   FULL HOUSE           2.40%   ×3       7.2%
 //   TWO PAIR             7.50%   ×2      15.0%
-//   PARTIAL 3           20.00%   ×1.2    24.0%
-//   PARTIAL 2           33.00%   ×1.1    36.3%
+//   PARTIAL 3           13.50%   ×1.2    16.2%
+//   PARTIAL 2           27.00%   ×1.1    29.7%
 //   LEMON                2.00%   ×1.1     2.2%
-//   LEGEND LEMON         0.30%   ×-10    -2.7%   (총 10배 손실 = 돌려받는 돈 −9배)
-//   LOW                 33.20%   ×0       0.0%
-//   합계               100.00%          120.0%
+//   LEGEND LEMON         1.00%   ×-10    -9.0%   (총 10배 손실 = 돌려받는 돈 −9배)
+//   LOW                 45.00%   ×0       0.0%
+//   합계               100.00%           99.3%
 // 배수가 높을수록 드물게 나오도록 순서를 맞췄어요.
-// 환급률이 100% 를 넘어서, 슬롯을 많이 돌릴수록 서버 전체 크레딧은 늘어나요.
 // 실제 환급률은 소수점 내림 때문에 조금 낮고, LEGEND LEMON 의 0 하한 때문에 조금 높을 수 있어요.
 // 합계가 정확히 1.0000 이 되도록 만분율 정수(weight)로 적어 두고, randomInt(10000) 으로 추첨해요.
 //
@@ -89,12 +88,12 @@ export interface Hand {
 }
 
 export const HANDS: readonly Hand[] = [
-  { id: 'LOW', name: 'LOW', weight: 3320, mult10: 0 },
-  { id: 'LEGEND_LEMON', name: 'LEGEND LEMON', weight: 30, mult10: -100 },
+  { id: 'LOW', name: 'LOW', weight: 4500, mult10: 0 },
+  { id: 'LEGEND_LEMON', name: 'LEGEND LEMON', weight: 100, mult10: -100 },
   { id: 'LEMON', name: 'LEMON', weight: 200, mult10: 11 },
-  { id: 'PARTIAL2', name: 'PARTIAL 2', weight: 3300, mult10: 11 },
+  { id: 'PARTIAL2', name: 'PARTIAL 2', weight: 2700, mult10: 11 },
   { id: 'TWO_PAIR', name: 'TWO PAIR', weight: 750, mult10: 20 },
-  { id: 'PARTIAL3', name: 'PARTIAL 3', weight: 2000, mult10: 12 },
+  { id: 'PARTIAL3', name: 'PARTIAL 3', weight: 1350, mult10: 12 },
   { id: 'FULL_HOUSE', name: 'FULL HOUSE', weight: 240, mult10: 30 },
   { id: 'FULL_HOUSE_TWO_PAIR', name: 'FULL HOUSE + TWO PAIR', weight: 50, mult10: 80 },
   { id: 'QUAD_PLUS', name: 'QUAD PLUS', weight: 80, mult10: 50 },
