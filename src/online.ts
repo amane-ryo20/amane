@@ -14,15 +14,12 @@ import {
   type PresenceStatus,
 } from 'discord.js';
 import { getDb } from './db';
-import { grantPoints } from './leveling';
 import { DAY } from './time';
 
 const KST = 9 * 60 * 60 * 1000;
 const FLUSH_INTERVAL_MS = 60_000;
 const KEEP_DAYS = 31;
 const MIN_REPORT_MS = 60_000; // 1분 미만은 순위에 넣지 않아요.
-/** 전날 접속 시간 1위~10위에게 주는 포인트 (레벨 포인트) */
-const RANK_REWARDS = [300, 250, 200, 150, 100, 80, 60, 40, 20, 10];
 
 const noMention = { parse: [] as [] };
 
@@ -133,43 +130,22 @@ function flushAll(now = Date.now()): void {
 
 // ───────────────────────── 자정 보고 ─────────────────────────
 async function sendReports(client: Client, date: string): Promise<void> {
-  const channelIds = new Map(
-    (
-      db().prepare('SELECT guild_id, channel_id FROM online_report_channels').all() as unknown as {
-        guild_id: string;
-        channel_id: string;
-      }[]
-    ).map((r) => [r.guild_id, r.channel_id]),
-  );
-  // 보고 채널이 없는 서버도 순위 보상은 받아요.
-  const recorded = (
-    db().prepare('SELECT DISTINCT guild_id FROM online_time WHERE date = ?').all(date) as unknown as {
-      guild_id: string;
-    }[]
-  ).map((r) => r.guild_id);
+  const targets = db().prepare('SELECT guild_id, channel_id FROM online_report_channels').all() as unknown as {
+    guild_id: string;
+    channel_id: string;
+  }[];
 
-  for (const guildId of new Set([...channelIds.keys(), ...recorded])) {
+  for (const { guild_id: guildId, channel_id: channelId } of targets) {
     try {
-      const channelId = channelIds.get(guildId);
-      const fetched = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
-      const channel = fetched?.isSendable() ? fetched : null;
-      if (channelId && !channel) console.error(`[접속시간] ${guildId} 서버의 채널 ${channelId} 에 보낼 수 없어요.`);
+      const channel = await client.channels.fetch(channelId).catch(() => null);
+      if (!channel?.isSendable()) {
+        console.error(`[접속시간] ${guildId} 서버의 채널 ${channelId} 에 보낼 수 없어요.`);
+        continue;
+      }
 
       const list = db()
         .prepare('SELECT user_id, ms FROM online_time WHERE guild_id = ? AND date = ? AND ms >= ? ORDER BY ms DESC')
         .all(guildId, date, MIN_REPORT_MS) as unknown as { user_id: string; ms: number }[];
-
-      // 1~10위에게 포인트를 줘요.
-      const guild = client.guilds.cache.get(guildId);
-      if (guild) {
-        for (const [i, row] of list.slice(0, RANK_REWARDS.length).entries()) {
-          await grantPoints(guild, row.user_id, RANK_REWARDS[i], channel).catch((err) =>
-            console.error(`[접속시간] ${row.user_id} 순위 보상 실패:`, err instanceof Error ? err.message : err),
-          );
-        }
-      }
-
-      if (!channel) continue;
 
       const [, mm, dd] = date.split('-').map(Number);
       const title = `${mm}월 ${dd}일 접속 시간`;
@@ -182,8 +158,7 @@ async function sendReports(client: Client, date: string): Promise<void> {
       const lines: string[] = [];
       let length = 0;
       for (const [i, row] of list.entries()) {
-        const reward = guild && i < RANK_REWARDS.length ? ` · **+${RANK_REWARDS[i]}포인트**` : '';
-        const line = `${i + 1}. <@${row.user_id}> · ${formatDuration(row.ms)}${reward}`;
+        const line = `${i + 1}. <@${row.user_id}> · ${formatDuration(row.ms)}`;
         if (length + line.length + 30 > 4000) {
           lines.push(`... 외 ${list.length - i}명`);
           break;
@@ -195,7 +170,7 @@ async function sendReports(client: Client, date: string): Promise<void> {
       const embed = new EmbedBuilder()
         .setTitle(title)
         .setDescription(lines.join('\n'))
-        .setFooter({ text: '온라인 · 방해 금지 상태였던 시간 (자리 비움 제외) · 1~10위에게 포인트 지급' })
+        .setFooter({ text: '온라인 · 방해 금지 상태였던 시간 (자리 비움 제외)' })
         .setColor('#5CC8FF');
 
       await channel.send({ embeds: [embed], allowedMentions: noMention });

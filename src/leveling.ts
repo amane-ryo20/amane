@@ -179,19 +179,6 @@ async function announce(guild: Guild, fallback: SendableChannels | null, userId:
 }
 
 // ───────────────────────── 포인트 지급 ─────────────────────────
-/** 다른 기능(예: 접속 시간 순위 보상)에서 포인트를 한꺼번에 줄 때 써요. 레벨이 오르면 안내도 보내요. */
-export async function grantPoints(
-  guild: Guild,
-  userId: string,
-  amount: number,
-  fallback: SendableChannels | null,
-): Promise<void> {
-  const up = addPoint(guild.id, userId, amount);
-  const member = await guild.members.fetch(userId).catch(() => null);
-  if (member) await syncTierRole(member, up?.level ?? levelInfo(getMember(guild.id, userId).points).level);
-  if (up) await announce(guild, fallback, userId, up);
-}
-
 function onMessage(message: Message): void {
   if (!message.inGuild() || message.author.bot || message.system) return;
 
