@@ -234,6 +234,15 @@ export const commands = [
     ),
 
   new SlashCommandBuilder()
+    .setName('영단어')
+    .setDescription('영단어 뜻 맞히기 문제를 풀고, 틀린 단어를 확인합니다. (제시 / 보기)')
+    .setContexts(InteractionContextType.Guild)
+    .addSubcommand((s) =>
+      s.setName('제시').setDescription('영단어의 뜻을 보기 4개 중에서 고릅니다. 틀린 단어는 저장됩니다.'),
+    )
+    .addSubcommand((s) => s.setName('보기').setDescription('선생님이 틀린 영단어 목록을 표시합니다.')),
+
+  new SlashCommandBuilder()
     .setName('역할지급메세지')
     .setDescription('이모지 반응으로 역할을 지급할 메시지를 정합니다. (역할 관리 권한 필요)')
     .setContexts(InteractionContextType.Guild)

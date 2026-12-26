@@ -20,6 +20,7 @@ import * as updown from './updown';
 import * as slot from './slot';
 import * as roulette from './roulette';
 import * as reactionRoles from './reactionRoles';
+import * as voca from './voca';
 
 const MAX_ALARMS_PER_USER = 100;
 const CHECK_INTERVAL_MS = 5_000;
@@ -238,6 +239,10 @@ client.on('interactionCreate', async (interaction) => {
 
     if (interaction.commandName === '어록') {
       return quotes.show(interaction);
+    }
+
+    if (interaction.commandName === '영단어') {
+      return voca.handle(interaction);
     }
 
     if (interaction.commandName === '역할지급메세지') {

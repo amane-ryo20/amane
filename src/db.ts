@@ -157,6 +157,16 @@ export function getDb(): DatabaseSync {
       UNIQUE (guild_id, message_id)
     );
     CREATE INDEX IF NOT EXISTS quotes_author ON quotes (guild_id, author_id);
+
+    -- 영단어 오답 노트 (선생님마다 따로, 서버와 상관없이 공유)
+    CREATE TABLE IF NOT EXISTS voca_wrong (
+      user_id       TEXT NOT NULL,
+      word          TEXT NOT NULL,
+      meaning       TEXT NOT NULL,
+      wrong_count   INTEGER NOT NULL,
+      last_wrong_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, word)
+    );
   `);
   addColumn('members', 'notify', 'INTEGER NOT NULL DEFAULT 1'); // 레벨업 개인 알림 (1 켜짐, 0 꺼짐)
   return db;
