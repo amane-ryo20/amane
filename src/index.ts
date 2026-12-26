@@ -97,13 +97,17 @@ async function tick(): Promise<void> {
   }
 }
 
+// 이벤트 처리 중 잡지 못한 오류는 'error' 이벤트로 와요. 듣는 곳이 없으면 봇이 꺼지기 때문에 여기서 기록만 해요.
+client.on('error', (err) => console.error('처리하지 못한 오류:', err));
+
 // ───────────────────────── 명령어 처리 ─────────────────────────
 // 모든 응답은 채널의 모두에게 보이는 일반 메시지로 전송됩니다.
+// 아래에서는 return await 로 끝까지 기다려야 catch 에서 오류를 잡을 수 있어요.
 client.on('interactionCreate', async (interaction) => {
   try {
     // 자동완성: /어록 의 "어록"
     if (interaction.isAutocomplete() && interaction.commandName === '어록') {
-      return quotes.autocomplete(interaction);
+      return await quotes.autocomplete(interaction);
     }
 
     // 메시지 우클릭 > 앱 > 어록 저장
@@ -127,14 +131,14 @@ client.on('interactionCreate', async (interaction) => {
         .filter((c) => c.name.toLowerCase().includes(focused))
         .slice(0, 25);
       if (choices.length === 0) {
-        return interaction.respond([
+        return await interaction.respond([
           {
             name: mine.length === 0 ? '등록된 알람이 없습니다' : '일치하는 알람이 없습니다',
             value: '__none__',
           },
         ]);
       }
-      return interaction.respond(choices);
+      return await interaction.respond(choices);
     }
 
     if (!interaction.isChatInputCommand()) return;
@@ -147,14 +151,14 @@ client.on('interactionCreate', async (interaction) => {
     if (await tts.handleCommand(interaction)) return;
 
     if (name === 'rtt') {
-      return handleRtt(interaction);
+      return await handleRtt(interaction);
     }
     if (name === '핑') {
       await interaction.reply({ content: '확인 중입니다. 잠시 기다려 주십시오, 선생님.' });
       const sent = await interaction.fetchReply();
       const roundTrip = sent.createdTimestamp - interaction.createdTimestamp;
       const ws = client.ws.ping;
-      return interaction.editReply({
+      return await interaction.editReply({
         content:
           `<@${interaction.user.id}>선생님, 확인했습니다. ` +
           `명령어 응답 속도는 ${roundTrip}ms, ` +
@@ -164,99 +168,99 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     if (name === '레벨 보기') {
-      return leveling.showLevel(interaction);
+      return await leveling.showLevel(interaction);
     }
 
     if (name === '크레딧 보기') {
-      return leveling.showCredits(interaction);
+      return await leveling.showCredits(interaction);
     }
 
     if (name === '크레딧 지급') {
-      return leveling.giveCredits(interaction);
+      return await leveling.giveCredits(interaction);
     }
 
     if (name === '레벨 알림') {
-      return leveling.setNotify(interaction);
+      return await leveling.setNotify(interaction);
     }
 
     if (name === '레벨 채널') {
-      return leveling.setLevelChannel(interaction);
+      return await leveling.setLevelChannel(interaction);
     }
 
     if (name === '게임 업다운') {
-      return updown.start(interaction);
+      return await updown.start(interaction);
     }
 
     if (name === '게임 슬롯머신') {
-      return slot.play(interaction);
+      return await slot.play(interaction);
     }
 
     if (name === '게임 러시안룰렛') {
-      return roulette.start(interaction);
+      return await roulette.start(interaction);
     }
 
     if (name === '상점 구매') {
-      return shop.openShop(interaction);
+      return await shop.openShop(interaction);
     }
 
     if (name === '상점 내역') {
-      return shop.showHistory(interaction);
+      return await shop.showHistory(interaction);
     }
 
     if (name === '상점 설정') {
-      return shop.configure(interaction);
+      return await shop.configure(interaction);
     }
 
     if (name.startsWith('레벨 초기화 ')) {
-      return leveling.resetLevels(interaction);
+      return await leveling.resetLevels(interaction);
     }
 
     if (name === '프로필') {
-      return profile.showProfile(interaction);
+      return await profile.showProfile(interaction);
     }
 
     if (name === '후기 작성') {
-      return profile.writeReview(interaction);
+      return await profile.writeReview(interaction);
     }
 
     if (name === '후기 삭제') {
-      return profile.removeReview(interaction);
+      return await profile.removeReview(interaction);
     }
 
     if (name === '입퇴장 채널') {
-      return welcome.setChannel(interaction);
+      return await welcome.setChannel(interaction);
     }
 
     if (name === '접속시간 채널') {
-      return online.setChannel(interaction);
+      return await online.setChannel(interaction);
     }
 
     if (name === '차단') {
-      return ban(interaction);
+      return await ban(interaction);
     }
 
     if (name === '순위') {
-      return leveling.showRanking(interaction);
+      return await leveling.showRanking(interaction);
     }
 
     if (name === '어록') {
-      return quotes.show(interaction);
+      return await quotes.show(interaction);
     }
 
     if (interaction.commandName === '영단어') {
-      return voca.handle(interaction);
+      return await voca.handle(interaction);
     }
 
     if (name === '역할지급 메세지') {
-      return reactionRoles.setMessage(interaction);
+      return await reactionRoles.setMessage(interaction);
     }
 
     if (name === '역할지급 이모지') {
-      return reactionRoles.setEmoji(interaction);
+      return await reactionRoles.setEmoji(interaction);
     }
 
     if (name === '역할지급 설정') {
-      return reactionRoles.configure(interaction);
+      return await reactionRoles.configure(interaction);
     }
 
     if (name === '알람 설정') {
@@ -266,14 +270,14 @@ client.on('interactionCreate', async (interaction) => {
 
       const time = parseKst(timeInput);
       if (time === null) {
-        return interaction.reply({
+        return await interaction.reply({
           content:
             '선생님, 시각 형식이 올바르지 않거나 이미 지난 시각입니다. 다음과 같이 입력해 주십시오.\n' +
             '예) `14:30` 또는 `2026-12-25 09:00`',
         });
       }
       if (store.listByUser(interaction.user.id).length >= MAX_ALARMS_PER_USER) {
-        return interaction.reply({
+        return await interaction.reply({
           content: `선생님, 알람은 최대 ${MAX_ALARMS_PER_USER}개까지 등록할 수 있습니다.`,
         });
       }
@@ -287,7 +291,7 @@ client.on('interactionCreate', async (interaction) => {
         repeat,
       });
 
-      return interaction.reply({
+      return await interaction.reply({
         content: `알람을 등록했습니다, <@${interaction.user.id}>선생님. 지정하신 시각에 아마네가 알려드리겠습니다.`,
         allowedMentions: noMention,
       });
@@ -296,13 +300,13 @@ client.on('interactionCreate', async (interaction) => {
     if (name === '알람 목록') {
       const list = store.listByUser(interaction.user.id);
       if (list.length === 0) {
-        return interaction.reply({ content: '설정된 알람이 없습니다, 선생님.' });
+        return await interaction.reply({ content: '설정된 알람이 없습니다, 선생님.' });
       }
       const lines = list.map(
         (a) =>
           `• \`${a.id}\` ${ts(a.time)}${a.repeat ? ' (매일 반복)' : ''}\n  <#${a.channelId}> · ${a.message}`,
       );
-      return interaction.reply({
+      return await interaction.reply({
         content: `<@${interaction.user.id}>선생님의 알람은 ${list.length}개입니다.\n${lines.join('\n')}`.slice(0, 2000),
         allowedMentions: noMention,
       });
@@ -311,7 +315,7 @@ client.on('interactionCreate', async (interaction) => {
     if (name === '알람 삭제') {
       const id = interaction.options.getString('알람', true).trim();
       const removed = id === '__none__' ? null : store.remove(id, interaction.user.id);
-      return interaction.reply({
+      return await interaction.reply({
         content: removed
           ? `알람 \`${removed.id}\` 을(를) 삭제했습니다, 선생님. (${removed.message})`
           : '해당 알람을 찾을 수 없습니다. 선생님이 등록한 알람만 삭제할 수 있습니다.',
