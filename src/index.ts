@@ -21,6 +21,7 @@ import * as slot from './slot';
 import * as roulette from './roulette';
 import * as reactionRoles from './reactionRoles';
 import * as voca from './voca';
+import * as bible from './bible';
 import { fullCommandName } from './commandName';
 
 const MAX_ALARMS_PER_USER = 100;
@@ -247,9 +248,16 @@ client.on('interactionCreate', async (interaction) => {
       return await quotes.show(interaction);
     }
 
-    const deck = voca.findDeck(interaction.commandName);
-    if (deck) {
-      return await voca.handle(interaction, deck);
+    if (interaction.commandName === voca.VOCA_COMMAND) {
+      return await voca.handle(interaction);
+    }
+
+    if (name === '성경') {
+      return await bible.show(interaction);
+    }
+
+    if (name === '성경채널') {
+      return await bible.setChannel(interaction);
     }
 
     if (name === '역할지급 메세지') {
@@ -338,6 +346,7 @@ leveling.register(client); // 레벨링 (채팅/음성 포인트)
 shop.register(client); // 상점 (관리자 패스 만료 처리)
 tts.register(client); // TTS 채팅 읽기
 online.register(client); // 접속 시간 추적 + 매일 00시 보고
+bible.register(client); // 매일 00시 성경 구절 게시
 welcome.register(client); // 입장/퇴장 안내 (@everyone + 프로필)
 reactionRoles.register(client); // 반응 역할 (이모지 반응 → 역할 지급)
 

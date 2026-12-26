@@ -1,4 +1,4 @@
-// 단어 외우기 (/영단어, /스페인어, /독일어, /라틴어, /일본어)
+// 단어 외우기 (/단어 <언어> 제시, /단어 <언어> 보기. 언어: 영어, 스페인어, 독일어, 라틴어, 일본어)
 // - 제시: 단어 하나와 뜻 4개(정답 1 + 무작위 오답 3)를 버튼으로 보여 줘요. 틀리면 내 오답 노트(amane.db)에 저장해요.
 // - 보기: 내 오답 노트를 최근에 틀린 순서로 보여 줘요. (오답 노트는 언어마다 따로예요)
 // 단어 목록은 data/voca*.txt 에 있어요. (한 줄에 "단어|뜻")
@@ -28,8 +28,8 @@ const COLOR_CORRECT = '#43B581';
 const COLOR_WRONG = '#F04747';
 
 export interface Deck {
-  /** 명령어 이름 (/영단어 제시 의 "영단어") */
-  command: string;
+  /** 명령어에 쓰는 언어 이름 (/단어 영어 제시 의 "영어") */
+  name: string;
   /** 오답 노트에 저장할 때 쓰는 언어 구분 */
   lang: string;
   file: string;
@@ -40,28 +40,34 @@ export interface Deck {
 
 /** 단어장을 추가하려면 data/ 에 파일을 만들고 여기에 한 줄만 더하면 돼요. */
 export const DECKS: Deck[] = [
-  { command: '영단어', lang: 'en', file: 'voca.txt', asks: '뜻', description: '영단어' },
-  { command: '스페인어', lang: 'es', file: 'voca.es.txt', asks: '뜻', description: '기초 스페인어 단어' },
-  { command: '독일어', lang: 'de', file: 'voca.de.txt', asks: '뜻', description: '기초 독일어 단어' },
-  { command: '라틴어', lang: 'la', file: 'voca.la.txt', asks: '뜻', description: '성경 라틴어 단어' },
-  { command: '일본어', lang: 'ja', file: 'voca.ja.txt', asks: '읽는 법과 뜻', description: 'JLPT N4 한자 단어' },
+  { name: '영어', lang: 'en', file: 'voca.txt', asks: '뜻', description: '영단어' },
+  { name: '스페인어', lang: 'es', file: 'voca.es.txt', asks: '뜻', description: '기초 스페인어 단어' },
+  { name: '독일어', lang: 'de', file: 'voca.de.txt', asks: '뜻', description: '기초 독일어 단어' },
+  { name: '라틴어', lang: 'la', file: 'voca.la.txt', asks: '뜻', description: '성경 라틴어 단어' },
+  { name: '일본어', lang: 'ja', file: 'voca.ja.txt', asks: '읽는 법과 뜻', description: 'JLPT N4 한자 단어' },
 ];
 
-export const findDeck = (command: string): Deck | undefined => DECKS.find((d) => d.command === command);
+export const VOCA_COMMAND = '단어';
 
-/** 디스코드에 등록할 단어장 명령어 (단어장마다 제시 / 보기) */
-export const vocaCommands = DECKS.map((d) =>
-  new SlashCommandBuilder()
-    .setName(d.command)
-    .setDescription(`${d.description} 맞히기 문제를 풀고, 틀린 단어를 확인합니다. (제시 / 보기)`)
-    .setContexts(InteractionContextType.Guild)
-    .addSubcommand((s) =>
-      s
-        .setName('제시')
-        .setDescription(`${d.description}의 ${d.asks}을 보기 ${CHOICES}개 중에서 고릅니다. 틀린 단어는 저장됩니다.`),
-    )
-    .addSubcommand((s) => s.setName('보기').setDescription(`선생님이 틀린 ${d.description} 목록을 표시합니다.`)),
-);
+/** 디스코드에 등록할 명령어: /단어 <언어> 제시, /단어 <언어> 보기 */
+export const vocaCommand = new SlashCommandBuilder()
+  .setName(VOCA_COMMAND)
+  .setDescription('단어 맞히기 문제를 풀고, 틀린 단어를 확인합니다.')
+  .setContexts(InteractionContextType.Guild);
+
+for (const d of DECKS) {
+  vocaCommand.addSubcommandGroup((g) =>
+    g
+      .setName(d.name)
+      .setDescription(`${d.description} 문제를 풀고, 틀린 단어를 확인합니다.`)
+      .addSubcommand((s) =>
+        s
+          .setName('제시')
+          .setDescription(`${d.description}의 ${d.asks}을 보기 ${CHOICES}개 중에서 고릅니다. 틀린 단어는 저장됩니다.`),
+      )
+      .addSubcommand((s) => s.setName('보기').setDescription(`선생님이 틀린 ${d.description} 목록을 표시합니다.`)),
+  );
+}
 
 export interface Word {
   word: string;
@@ -143,11 +149,14 @@ export function listWrong(userId: string, lang: string): WrongWord[] {
 }
 
 // ───────────────────────── 명령어 ─────────────────────────
-export function handle(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
+export function handle(interaction: ChatInputCommandInteraction): Promise<unknown> {
+  const language = interaction.options.getSubcommandGroup(true);
+  const deck = DECKS.find((d) => d.name === language);
+  if (!deck) throw new Error(`알 수 없는 단어장이에요: ${language}`);
   return interaction.options.getSubcommand() === '보기' ? showWrong(interaction, deck) : quiz(interaction, deck);
 }
 
-/** /영단어 제시 */
+/** /단어 <언어> 제시 */
 async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
   const userId = interaction.user.id;
   const { answer, choices } = makeQuiz(loadWords(deck));
@@ -191,7 +200,7 @@ async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promi
     try {
       if (i.user.id !== userId) {
         return void (await i.reply({
-          content: `다른 선생님의 문제입니다. \`/${deck.command} 제시\` 로 직접 풀어 주십시오.`,
+          content: `다른 선생님의 문제입니다. \`/${VOCA_COMMAND} ${deck.name} 제시\` 로 직접 풀어 주십시오.`,
           flags: MessageFlags.Ephemeral,
         }));
       }
@@ -209,14 +218,14 @@ async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promi
             : embed(
                 COLOR_WRONG,
                 `오답입니다, <@${userId}>선생님.\n**${answer.word}** : ${answer.meaning}\n\n` +
-                  `틀린 단어로 저장했습니다. \`/${deck.command} 보기\` 로 확인하실 수 있습니다.`,
+                  `틀린 단어로 저장했습니다. \`/${VOCA_COMMAND} ${deck.name} 보기\` 로 확인하실 수 있습니다.`,
               ),
         ],
         components: [row(picked)],
         allowedMentions: noMention,
       });
     } catch (err) {
-      console.error('영단어 답 처리 실패:', err);
+      console.error('단어 답 처리 실패:', err);
     }
   });
 
@@ -229,18 +238,18 @@ async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promi
         components: [row(null)],
         allowedMentions: noMention,
       })
-      .catch((err) => console.error('영단어 시간 초과 처리 실패:', err));
+      .catch((err) => console.error('단어 시간 초과 처리 실패:', err));
   });
   return;
 }
 
-/** /영단어 보기 */
+/** /단어 <언어> 보기 */
 async function showWrong(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
   const userId = interaction.user.id;
   const list = listWrong(userId, deck.lang);
   if (list.length === 0) {
     return interaction.reply({
-      content: `저장된 틀린 단어가 없습니다, 선생님. \`/${deck.command} 제시\` 로 문제를 풀어 주십시오.`,
+      content: `저장된 틀린 단어가 없습니다, 선생님. \`/${VOCA_COMMAND} ${deck.name} 제시\` 로 문제를 풀어 주십시오.`,
     });
   }
 
@@ -298,11 +307,11 @@ async function showWrong(interaction: ChatInputCommandInteraction, deck: Deck): 
       page = Math.min(pages - 1, Math.max(0, page + (i.customId.endsWith(':next') ? 1 : -1)));
       await i.update(view());
     } catch (err) {
-      console.error('영단어 페이지 넘기기 실패:', err);
+      console.error('단어 페이지 넘기기 실패:', err);
     }
   });
   collector.on('end', () => {
-    interaction.editReply(view(false)).catch((err) => console.error('영단어 버튼 정리 실패:', err));
+    interaction.editReply(view(false)).catch((err) => console.error('단어 버튼 정리 실패:', err));
   });
   return;
 }

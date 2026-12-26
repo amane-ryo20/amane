@@ -11,7 +11,7 @@ import { MIN_BET } from './updown';
 import { SLOT_MAX_BET, SLOT_MIN_BET } from './slot';
 import { GIVE_MAX } from './leveling';
 import { ROULETTE_MIN_BET } from './roulette';
-import { vocaCommands } from './voca';
+import { vocaCommand } from './voca';
 
 // 관련 있는 명령어는 하위 명령어로 묶어요. (예: /알람 설정, /알람 목록)
 // 디스코드 권한 설정은 묶음 전체에만 걸 수 있어서, 묶음 안의 관리자 전용 명령어는 실행할 때 코드에서 권한을 확인해요.
@@ -270,7 +270,22 @@ export const commands = [
       o.setName('어록').setDescription('표시할 어록 (목록에서 선택하십시오)').setAutocomplete(true),
     ),
 
-  ...vocaCommands, // 단어 외우기 (/영단어, /스페인어, /독일어, /라틴어, /일본어)
+  vocaCommand, // 단어 외우기 (/단어 영어 제시, /단어 영어 보기 등)
+
+  new SlashCommandBuilder()
+    .setName('성경')
+    .setDescription('오늘의 성경 구절을 표시합니다. (매일 00시에 바뀝니다)')
+    .setContexts(InteractionContextType.Guild),
+
+  // /성경 은 단독으로 쓰는 명령어라 하위 명령어(/성경 채널)를 붙일 수 없어서 따로 만들어요.
+  new SlashCommandBuilder()
+    .setName('성경채널')
+    .setDescription('매일 00시에 오늘의 성경 구절을 게시할 채널을 지정합니다. (관리자 전용)')
+    .setContexts(InteractionContextType.Guild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addStringOption((o) =>
+      o.setName('채널아이디').setDescription("채널 ID (그만 올리려면 '해제' 입력)").setRequired(true),
+    ),
 
   new SlashCommandBuilder()
     .setName('역할지급')

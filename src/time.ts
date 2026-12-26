@@ -1,5 +1,5 @@
 // 한국 시간(KST, UTC+9, 서머타임 없음) 기준 시각 파싱
-const KST = 9 * 60 * 60 * 1000;
+export const KST = 9 * 60 * 60 * 1000;
 export const DAY = 24 * 60 * 60 * 1000;
 
 /**
