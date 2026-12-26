@@ -1,0 +1,265 @@
+# 스페인어 기초 단어장 (/스페인어 제시)
+# 형식: 단어|뜻   (뜻이 여러 개면 쉼표로 구분, '#' 으로 시작하는 줄은 무시)
+# 인사, 기본 표현
+hola|안녕
+adiós|안녕히 가세요
+gracias|고맙습니다
+por favor|부탁합니다
+perdón|미안합니다
+sí|네
+no|아니요
+buenos días|좋은 아침입니다
+buenas tardes|좋은 오후입니다
+buenas noches|안녕히 주무세요
+hasta mañana|내일 만나요
+de nada|천만에요
+bienvenido|환영합니다
+salud|건강, 건배
+# 사람, 가족
+yo|나
+tú|너
+él|그
+ella|그녀
+nosotros|우리
+el hombre|남자
+la mujer|여자
+el niño|남자아이
+la niña|여자아이
+el padre|아버지
+la madre|어머니
+el hermano|형제
+la hermana|자매
+el hijo|아들
+la hija|딸
+el abuelo|할아버지
+la abuela|할머니
+el tío|삼촌
+la tía|이모, 고모
+el amigo|친구
+la familia|가족
+el bebé|아기
+el nombre|이름
+la persona|사람
+el maestro|선생님
+el estudiante|학생
+el médico|의사
+# 숫자, 시간
+uno|하나, 1
+dos|둘, 2
+tres|셋, 3
+cuatro|넷, 4
+cinco|다섯, 5
+seis|여섯, 6
+siete|일곱, 7
+ocho|여덟, 8
+nueve|아홉, 9
+diez|열, 10
+cien|백, 100
+mil|천, 1000
+el día|날, 하루
+la noche|밤
+la mañana|아침
+la tarde|오후
+hoy|오늘
+mañana|내일
+ayer|어제
+ahora|지금
+la semana|주
+el mes|달, 월
+el año|년, 해
+la hora|시간
+el minuto|분
+lunes|월요일
+martes|화요일
+miércoles|수요일
+jueves|목요일
+viernes|금요일
+sábado|토요일
+domingo|일요일
+el verano|여름
+el invierno|겨울
+la primavera|봄
+el otoño|가을
+# 색
+rojo|빨간색
+azul|파란색
+verde|초록색
+amarillo|노란색
+blanco|하얀색
+negro|검은색
+gris|회색
+rosa|분홍색
+# 음식
+el agua|물
+el pan|빵
+la leche|우유
+el café|커피
+el té|차
+el vino|와인
+la cerveza|맥주
+el jugo|주스
+la carne|고기
+el pollo|닭고기
+el pescado|생선
+el huevo|달걀
+el queso|치즈
+el arroz|쌀, 밥
+la sopa|수프
+la fruta|과일
+la manzana|사과
+la naranja|오렌지
+el plátano|바나나
+el tomate|토마토
+la patata|감자
+la sal|소금
+el azúcar|설탕
+la comida|음식
+el desayuno|아침 식사
+la cena|저녁 식사
+# 동물, 자연
+el perro|개
+el gato|고양이
+el pájaro|새
+el caballo|말
+la vaca|소
+el cerdo|돼지
+el pez|물고기
+el animal|동물
+el sol|해, 태양
+la luna|달(천체)
+la estrella|별
+el cielo|하늘
+el mar|바다
+el río|강
+la montaña|산
+el árbol|나무
+la flor|꽃
+la lluvia|비
+la nieve|눈(날씨)
+el viento|바람
+el fuego|불
+la tierra|땅, 지구
+# 집, 물건, 장소
+la casa|집
+la puerta|문
+la ventana|창문
+la mesa|탁자
+la silla|의자
+la cama|침대
+la cocina|부엌
+el baño|화장실
+la llave|열쇠
+el libro|책
+el lápiz|연필
+el papel|종이
+el teléfono|전화
+el reloj|시계
+la ropa|옷
+el zapato|신발
+la camisa|셔츠
+el sombrero|모자
+el dinero|돈
+el coche|자동차
+el tren|기차
+el autobús|버스
+el avión|비행기
+la bicicleta|자전거
+la escuela|학교
+la ciudad|도시
+la calle|거리
+la tienda|가게
+el hospital|병원
+la playa|해변
+el país|나라
+el mundo|세계
+la iglesia|교회
+la música|음악
+# 몸
+la cabeza|머리
+el ojo|눈(신체)
+la nariz|코
+la boca|입
+la oreja|귀
+la mano|손
+el brazo|팔
+la pierna|다리
+el pie|발
+el pelo|머리카락
+el corazón|심장, 마음
+# 동사
+ser|~이다
+estar|~에 있다
+tener|가지다
+ir|가다
+venir|오다
+comer|먹다
+beber|마시다
+dormir|자다
+hablar|말하다
+leer|읽다
+escribir|쓰다
+ver|보다
+escuchar|듣다
+querer|원하다, 사랑하다
+hacer|하다, 만들다
+vivir|살다
+trabajar|일하다
+estudiar|공부하다
+comprar|사다
+abrir|열다
+cerrar|닫다
+caminar|걷다
+correr|달리다
+cantar|노래하다
+bailar|춤추다
+jugar|놀다
+saber|알다
+dar|주다
+# 형용사, 기타
+bueno|좋은
+malo|나쁜
+grande|큰
+pequeño|작은
+nuevo|새로운
+viejo|늙은, 오래된
+joven|젊은
+bonito|예쁜
+feo|못생긴
+feliz|행복한
+triste|슬픈
+caliente|뜨거운
+frío|차가운
+rápido|빠른
+lento|느린
+fácil|쉬운
+difícil|어려운
+alto|높은, 키가 큰
+bajo|낮은, 키가 작은
+mucho|많은
+poco|적은
+barato|값싼
+caro|비싼
+cansado|피곤한
+enfermo|아픈
+rico|부유한, 맛있는
+aquí|여기
+allí|저기
+muy|매우
+bien|잘
+mal|나쁘게
+siempre|항상
+nunca|절대 ~않다
+también|또한
+y|그리고
+o|또는
+pero|그러나
+con|~와 함께
+sin|~없이
+qué|무엇
+quién|누구
+dónde|어디
+cuándo|언제
+cómo|어떻게
+por qué|왜
+cuánto|얼마나
+el amor|사랑

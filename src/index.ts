@@ -247,8 +247,9 @@ client.on('interactionCreate', async (interaction) => {
       return await quotes.show(interaction);
     }
 
-    if (interaction.commandName === '영단어') {
-      return await voca.handle(interaction);
+    const deck = voca.findDeck(interaction.commandName);
+    if (deck) {
+      return await voca.handle(interaction, deck);
     }
 
     if (name === '역할지급 메세지') {

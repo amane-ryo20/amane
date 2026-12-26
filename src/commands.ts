@@ -11,6 +11,7 @@ import { MIN_BET } from './updown';
 import { SLOT_MAX_BET, SLOT_MIN_BET } from './slot';
 import { GIVE_MAX } from './leveling';
 import { ROULETTE_MIN_BET } from './roulette';
+import { vocaCommands } from './voca';
 
 // 관련 있는 명령어는 하위 명령어로 묶어요. (예: /알람 설정, /알람 목록)
 // 디스코드 권한 설정은 묶음 전체에만 걸 수 있어서, 묶음 안의 관리자 전용 명령어는 실행할 때 코드에서 권한을 확인해요.
@@ -269,14 +270,7 @@ export const commands = [
       o.setName('어록').setDescription('표시할 어록 (목록에서 선택하십시오)').setAutocomplete(true),
     ),
 
-  new SlashCommandBuilder()
-    .setName('영단어')
-    .setDescription('영단어 뜻 맞히기 문제를 풀고, 틀린 단어를 확인합니다. (제시 / 보기)')
-    .setContexts(InteractionContextType.Guild)
-    .addSubcommand((s) =>
-      s.setName('제시').setDescription('영단어의 뜻을 보기 4개 중에서 고릅니다. 틀린 단어는 저장됩니다.'),
-    )
-    .addSubcommand((s) => s.setName('보기').setDescription('선생님이 틀린 영단어 목록을 표시합니다.')),
+  ...vocaCommands, // 단어 외우기 (/영단어, /스페인어, /독일어, /라틴어, /일본어)
 
   new SlashCommandBuilder()
     .setName('역할지급')

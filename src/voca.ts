@@ -1,7 +1,7 @@
-// 영단어 외우기 (/영단어 제시, /영단어 보기)
-// - 제시: 영단어 하나와 뜻 4개(정답 1 + 무작위 오답 3)를 버튼으로 보여 줘요. 틀리면 내 오답 노트(amane.db)에 저장해요.
-// - 보기: 내 오답 노트를 최근에 틀린 순서로 보여 줘요.
-// 단어 목록은 data/voca.txt 에 있어요. (한 줄에 "영단어|뜻")
+// 단어 외우기 (/영단어, /스페인어, /독일어, /라틴어, /일본어)
+// - 제시: 단어 하나와 뜻 4개(정답 1 + 무작위 오답 3)를 버튼으로 보여 줘요. 틀리면 내 오답 노트(amane.db)에 저장해요.
+// - 보기: 내 오답 노트를 최근에 틀린 순서로 보여 줘요. (오답 노트는 언어마다 따로예요)
+// 단어 목록은 data/voca*.txt 에 있어요. (한 줄에 "단어|뜻")
 import { randomInt } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,12 +11,14 @@ import {
   ButtonStyle,
   ComponentType,
   EmbedBuilder,
+  InteractionContextType,
   MessageFlags,
+  SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from 'discord.js';
 import { getDb } from './db';
 
-const VOCA_FILE = path.join(__dirname, '..', 'data', 'voca.txt');
+const DATA_DIR = path.join(__dirname, '..', 'data');
 const CHOICES = 4;
 const ANSWER_TIMEOUT_MS = 60_000;
 const PAGE_SIZE = 15;
@@ -24,6 +26,42 @@ const PAGE_TIMEOUT_MS = 60_000;
 const COLOR = '#4C9AFF';
 const COLOR_CORRECT = '#43B581';
 const COLOR_WRONG = '#F04747';
+
+export interface Deck {
+  /** 명령어 이름 (/영단어 제시 의 "영단어") */
+  command: string;
+  /** 오답 노트에 저장할 때 쓰는 언어 구분 */
+  lang: string;
+  file: string;
+  /** 문제를 낼 때 묻는 것 */
+  asks: string;
+  description: string;
+}
+
+/** 단어장을 추가하려면 data/ 에 파일을 만들고 여기에 한 줄만 더하면 돼요. */
+export const DECKS: Deck[] = [
+  { command: '영단어', lang: 'en', file: 'voca.txt', asks: '뜻', description: '영단어' },
+  { command: '스페인어', lang: 'es', file: 'voca.es.txt', asks: '뜻', description: '기초 스페인어 단어' },
+  { command: '독일어', lang: 'de', file: 'voca.de.txt', asks: '뜻', description: '기초 독일어 단어' },
+  { command: '라틴어', lang: 'la', file: 'voca.la.txt', asks: '뜻', description: '성경 라틴어 단어' },
+  { command: '일본어', lang: 'ja', file: 'voca.ja.txt', asks: '읽는 법과 뜻', description: 'JLPT N4 한자 단어' },
+];
+
+export const findDeck = (command: string): Deck | undefined => DECKS.find((d) => d.command === command);
+
+/** 디스코드에 등록할 단어장 명령어 (단어장마다 제시 / 보기) */
+export const vocaCommands = DECKS.map((d) =>
+  new SlashCommandBuilder()
+    .setName(d.command)
+    .setDescription(`${d.description} 맞히기 문제를 풀고, 틀린 단어를 확인합니다. (제시 / 보기)`)
+    .setContexts(InteractionContextType.Guild)
+    .addSubcommand((s) =>
+      s
+        .setName('제시')
+        .setDescription(`${d.description}의 ${d.asks}을 보기 ${CHOICES}개 중에서 고릅니다. 틀린 단어는 저장됩니다.`),
+    )
+    .addSubcommand((s) => s.setName('보기').setDescription(`선생님이 틀린 ${d.description} 목록을 표시합니다.`)),
+);
 
 export interface Word {
   word: string;
@@ -37,35 +75,44 @@ export interface WrongWord extends Word {
 const noMention = { parse: [] as [] };
 
 // ───────────────────────── 단어 목록 ─────────────────────────
-let cache: Word[] | null = null;
+const cache = new Map<string, Word[]>();
 
 /** 단어 파일을 처음 쓸 때 한 번만 읽어요. */
-export function loadWords(): Word[] {
-  if (cache) return cache;
+export function loadWords(deck: Deck): Word[] {
+  const cached = cache.get(deck.lang);
+  if (cached) return cached;
   const words = new Map<string, Word>();
-  for (const line of fs.readFileSync(VOCA_FILE, 'utf8').split(/\r?\n/)) {
+  for (const line of fs.readFileSync(path.join(DATA_DIR, deck.file), 'utf8').split(/\r?\n/)) {
     if (line.startsWith('#')) continue;
     const [word, meaning] = line.split('|').map((s) => s.trim());
     if (word && meaning) words.set(word, { word, meaning });
   }
-  cache = [...words.values()];
-  return cache;
+  const list = [...words.values()];
+  cache.set(deck.lang, list);
+  return list;
 }
 
-/** 뜻을 하나씩 나눠요. 겹치는지 비교하는 용도라 괄호 설명, 물결표, 띄어쓰기는 빼요. */
-const senses = (w: Word): string[] => w.meaning.split(',').map((s) => s.replace(/\([^)]*\)|[~\s]/g, ''));
+/** 뜻(일본어는 읽는 법도)을 하나씩 나눠요. 겹치는지 비교하는 용도라 괄호 설명, 물결표, 띄어쓰기는 빼요. */
+const senses = (w: Word): string[] => w.meaning.split(/,| \/ /).map((s) => s.replace(/\([^)]*\)|[~\s]/g, ''));
+
+/** 단어 끝의 히라가나 (食べる → "る"). 읽는 법만 보고 정답을 알아채지 못하게 오답도 끝이 같은 단어로 골라요. */
+const kanaEnding = (w: Word): string => /[ぁ-ん]$/.exec(w.word)?.[0] ?? '';
 
 /** 문제 하나를 만들어요. 정답과 뜻이 겹치는 단어(예: hire/employ)는 오답 보기로 쓰지 않아요. */
 export function makeQuiz(words: Word[]): { answer: Word; choices: Word[] } {
   const answer = words[randomInt(words.length)];
   const choices = [answer];
   const used = new Set(senses(answer));
-  const pool = [...words];
-  while (choices.length < CHOICES && pool.length > 0) {
-    const [pick] = pool.splice(randomInt(pool.length), 1);
-    if (senses(pick).some((s) => used.has(s))) continue;
-    senses(pick).forEach((s) => used.add(s));
-    choices.push(pick);
+  const ending = kanaEnding(answer);
+  // 끝 글자가 같은 단어 → 가나로 끝나는 단어 → 아무 단어 순서로 오답을 채워요. (일본어가 아니면 모두 첫 번째에 들어가요)
+  const pools = [words.filter((w) => kanaEnding(w) === ending), words.filter((w) => kanaEnding(w)), [...words]];
+  for (const pool of pools) {
+    while (choices.length < CHOICES && pool.length > 0) {
+      const [pick] = pool.splice(randomInt(pool.length), 1);
+      if (senses(pick).some((s) => used.has(s))) continue;
+      senses(pick).forEach((s) => used.add(s));
+      choices.push(pick);
+    }
   }
   // 정답 위치 섞기
   for (let i = choices.length - 1; i > 0; i--) {
@@ -76,34 +123,34 @@ export function makeQuiz(words: Word[]): { answer: Word; choices: Word[] } {
 }
 
 // ───────────────────────── 오답 노트 (선생님마다 따로) ─────────────────────────
-export function saveWrong(userId: string, w: Word): void {
+export function saveWrong(userId: string, lang: string, w: Word): void {
   getDb()
     .prepare(
-      `INSERT INTO voca_wrong (user_id, word, meaning, wrong_count, last_wrong_at) VALUES (?, ?, ?, 1, ?)
-       ON CONFLICT (user_id, word) DO UPDATE SET
+      `INSERT INTO voca_wrong (user_id, lang, word, meaning, wrong_count, last_wrong_at) VALUES (?, ?, ?, ?, 1, ?)
+       ON CONFLICT (user_id, lang, word) DO UPDATE SET
          meaning = excluded.meaning, wrong_count = wrong_count + 1, last_wrong_at = excluded.last_wrong_at`,
     )
-    .run(userId, w.word, w.meaning, Date.now());
+    .run(userId, lang, w.word, w.meaning, Date.now());
 }
 
-export function listWrong(userId: string): WrongWord[] {
+export function listWrong(userId: string, lang: string): WrongWord[] {
   return getDb()
     .prepare(
       `SELECT word, meaning, wrong_count AS wrongCount FROM voca_wrong
-       WHERE user_id = ? ORDER BY last_wrong_at DESC, word`,
+       WHERE user_id = ? AND lang = ? ORDER BY last_wrong_at DESC, word`,
     )
-    .all(userId) as unknown as WrongWord[];
+    .all(userId, lang) as unknown as WrongWord[];
 }
 
 // ───────────────────────── 명령어 ─────────────────────────
-export function handle(interaction: ChatInputCommandInteraction): Promise<unknown> {
-  return interaction.options.getSubcommand() === '보기' ? showWrong(interaction) : quiz(interaction);
+export function handle(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
+  return interaction.options.getSubcommand() === '보기' ? showWrong(interaction, deck) : quiz(interaction, deck);
 }
 
 /** /영단어 제시 */
-async function quiz(interaction: ChatInputCommandInteraction): Promise<unknown> {
+async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
   const userId = interaction.user.id;
-  const { answer, choices } = makeQuiz(loadWords());
+  const { answer, choices } = makeQuiz(loadWords(deck));
 
   const embed = (color: `#${string}`, text: string) =>
     new EmbedBuilder().setTitle(answer.word).setDescription(text).setColor(color);
@@ -129,7 +176,7 @@ async function quiz(interaction: ChatInputCommandInteraction): Promise<unknown> 
     );
 
   const response = await interaction.reply({
-    embeds: [embed(COLOR, `<@${userId}>선생님, 이 단어의 뜻을 1분 안에 골라 주십시오.`)],
+    embeds: [embed(COLOR, `<@${userId}>선생님, 이 단어의 ${deck.asks}을 1분 안에 골라 주십시오.`)],
     components: [row()],
     allowedMentions: noMention,
   });
@@ -144,7 +191,7 @@ async function quiz(interaction: ChatInputCommandInteraction): Promise<unknown> 
     try {
       if (i.user.id !== userId) {
         return void (await i.reply({
-          content: '다른 선생님의 문제입니다. `/영단어 제시` 로 직접 풀어 주십시오.',
+          content: `다른 선생님의 문제입니다. \`/${deck.command} 제시\` 로 직접 풀어 주십시오.`,
           flags: MessageFlags.Ephemeral,
         }));
       }
@@ -154,7 +201,7 @@ async function quiz(interaction: ChatInputCommandInteraction): Promise<unknown> 
 
       const picked = choices[Number(i.customId.split(':')[2])];
       const correct = picked === answer;
-      if (!correct) saveWrong(userId, answer);
+      if (!correct) saveWrong(userId, deck.lang, answer);
       await i.update({
         embeds: [
           correct
@@ -162,7 +209,7 @@ async function quiz(interaction: ChatInputCommandInteraction): Promise<unknown> 
             : embed(
                 COLOR_WRONG,
                 `오답입니다, <@${userId}>선생님.\n**${answer.word}** : ${answer.meaning}\n\n` +
-                  '틀린 단어로 저장했습니다. `/영단어 보기` 로 확인하실 수 있습니다.',
+                  `틀린 단어로 저장했습니다. \`/${deck.command} 보기\` 로 확인하실 수 있습니다.`,
               ),
         ],
         components: [row(picked)],
@@ -188,11 +235,13 @@ async function quiz(interaction: ChatInputCommandInteraction): Promise<unknown> 
 }
 
 /** /영단어 보기 */
-async function showWrong(interaction: ChatInputCommandInteraction): Promise<unknown> {
+async function showWrong(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
   const userId = interaction.user.id;
-  const list = listWrong(userId);
+  const list = listWrong(userId, deck.lang);
   if (list.length === 0) {
-    return interaction.reply({ content: '저장된 틀린 단어가 없습니다, 선생님. `/영단어 제시` 로 문제를 풀어 주십시오.' });
+    return interaction.reply({
+      content: `저장된 틀린 단어가 없습니다, 선생님. \`/${deck.command} 제시\` 로 문제를 풀어 주십시오.`,
+    });
   }
 
   const pages = Math.ceil(list.length / PAGE_SIZE);
@@ -200,7 +249,7 @@ async function showWrong(interaction: ChatInputCommandInteraction): Promise<unkn
   const view = (withButtons = true) => ({
     embeds: [
       new EmbedBuilder()
-        .setTitle('틀린 영단어')
+        .setTitle(`틀린 ${deck.description}`)
         .setDescription(
           `<@${userId}>선생님이 틀린 단어는 ${list.length}개입니다.\n\n` +
             list

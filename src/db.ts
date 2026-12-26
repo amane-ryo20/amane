@@ -78,6 +78,33 @@ function acquireLock(): void {
 // ───────────────────────── 연결과 테이블 ─────────────────────────
 let db: DatabaseSync | null = null;
 
+// 단어 오답 노트 (선생님마다, 언어마다 따로. 서버와 상관없이 공유)
+const VOCA_WRONG_TABLE = `
+    CREATE TABLE IF NOT EXISTS voca_wrong (
+      user_id       TEXT NOT NULL,
+      lang          TEXT NOT NULL,
+      word          TEXT NOT NULL,
+      meaning       TEXT NOT NULL,
+      wrong_count   INTEGER NOT NULL,
+      last_wrong_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, lang, word)
+    );`;
+
+/** 영단어만 있던 때의 오답 노트(lang 열 없음)를 새 구조로 옮겨요. 기존 기록은 모두 영단어(en)로 남아요. */
+function migrateVocaWrong(): void {
+  const cols = db!.prepare('PRAGMA table_info(voca_wrong)').all() as unknown as { name: string }[];
+  if (cols.some((c) => c.name === 'lang')) return;
+  transaction(() => {
+    db!.exec(`
+      ALTER TABLE voca_wrong RENAME TO voca_wrong_old;
+      ${VOCA_WRONG_TABLE}
+      INSERT INTO voca_wrong (user_id, lang, word, meaning, wrong_count, last_wrong_at)
+        SELECT user_id, 'en', word, meaning, wrong_count, last_wrong_at FROM voca_wrong_old;
+      DROP TABLE voca_wrong_old;
+    `);
+  });
+}
+
 export function getDb(): DatabaseSync {
   if (db) return db;
   renameOldDb();
@@ -158,16 +185,9 @@ export function getDb(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS quotes_author ON quotes (guild_id, author_id);
 
-    -- 영단어 오답 노트 (선생님마다 따로, 서버와 상관없이 공유)
-    CREATE TABLE IF NOT EXISTS voca_wrong (
-      user_id       TEXT NOT NULL,
-      word          TEXT NOT NULL,
-      meaning       TEXT NOT NULL,
-      wrong_count   INTEGER NOT NULL,
-      last_wrong_at INTEGER NOT NULL,
-      PRIMARY KEY (user_id, word)
-    );
+    ${VOCA_WRONG_TABLE}
   `);
+  migrateVocaWrong();
   addColumn('members', 'notify', 'INTEGER NOT NULL DEFAULT 1'); // 레벨업 개인 알림 (1 켜짐, 0 꺼짐)
   return db;
 }

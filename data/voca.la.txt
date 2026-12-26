@@ -1,0 +1,346 @@
+# 라틴어 성경 단어장 (/라틴어 제시) - 불가타 성경에 자주 나오는 단어
+# 형식: 단어|뜻   (뜻이 여러 개면 쉼표로 구분, '#' 으로 시작하는 줄은 무시)
+# 하느님, 신앙
+Deus|하느님
+Dominus|주님, 주인
+Iesus|예수
+Christus|그리스도
+Spiritus Sanctus|성령
+Pater|아버지
+Filius|아들
+spiritus|영, 숨
+sanctus|거룩한
+Trinitas|삼위일체
+Messias|메시아
+Salvator|구원자
+Redemptor|구속자
+Creator|창조주
+Emmanuel|임마누엘, 하느님이 우리와 함께
+angelus|천사
+archangelus|대천사
+diabolus|악마
+satanas|사탄
+daemonium|마귀
+propheta|예언자
+apostolus|사도
+discipulus|제자
+evangelium|복음
+evangelista|복음사가
+ecclesia|교회
+sacerdos|사제
+pontifex|대사제
+martyr|순교자, 증인
+fides|믿음
+spes|희망
+caritas|사랑, 자애
+amor|사랑
+gratia|은총
+misericordia|자비
+gloria|영광
+pax|평화
+veritas|진리
+iustitia|정의, 의로움
+sapientia|지혜
+virtus|힘, 덕
+salus|구원, 건강
+vita|생명, 삶
+vita aeterna|영원한 생명
+mors|죽음
+resurrectio|부활
+peccatum|죄
+peccator|죄인
+culpa|잘못, 탓
+paenitentia|회개, 참회
+remissio|용서, 사함
+indulgentia|관용, 대사
+tentatio|유혹
+malum|악
+bonum|선, 좋은 것
+benedictio|축복
+maledictio|저주
+oratio|기도
+ieiunium|단식
+sacrificium|희생 제사
+holocaustum|번제
+baptismus|세례
+eucharistia|감사, 성체성사
+testamentum|계약, 유언
+foedus|언약, 조약
+lex|율법, 법
+mandatum|계명, 명령
+parabola|비유
+miraculum|기적
+signum|표징, 표시
+mysterium|신비
+revelatio|계시
+apocalypsis|묵시
+genesis|창세, 기원
+exodus|탈출
+psalmus|시편
+canticum|노래, 찬가
+scriptura|성경, 글
+verbum|말씀, 단어
+amen|아멘, 참으로
+alleluia|알렐루야, 주님을 찬미하라
+hosanna|호산나, 구원하소서
+regnum|나라, 왕국
+regnum caelorum|하늘 나라
+paradisus|낙원
+infernus|지옥, 저승
+iudicium|심판
+iudex|재판관
+rex|왕
+regina|여왕
+servus|종, 노예
+ancilla|여종
+princeps|군주, 으뜸
+gentes|이방인들, 민족들
+populus|백성
+# 전례에서 자주 쓰는 표현
+Agnus Dei|하느님의 어린양
+Pater noster|우리 아버지, 주님의 기도
+Ave Maria|은총이 가득하신 마리아여 기뻐하소서
+Ora pro nobis|우리를 위하여 빌어 주소서
+Deo gratias|하느님 감사합니다
+Dominus vobiscum|주님께서 여러분과 함께
+mea culpa|내 탓이오
+Ecce homo|보라 이 사람을
+Fiat lux|빛이 생겨라
+Quo vadis|어디로 가십니까
+Ego sum|나는 ~이다
+In principio|한처음에
+# 사람, 몸
+homo|사람
+vir|남자, 남편
+mulier|여자
+uxor|아내
+mater|어머니
+frater|형제
+soror|자매
+filia|딸
+puer|소년, 아이
+puella|소녀
+infans|아기
+virgo|동정녀, 처녀
+vidua|과부
+pastor|목자
+piscator|어부
+miles|군인
+medicus|의사
+magister|스승
+amicus|친구
+inimicus|원수
+proximus|이웃
+pauper|가난한 사람
+caecus|눈먼 사람
+leprosus|나병 환자
+turba|군중
+corpus|몸
+sanguis|피
+caro|살, 육신
+cor|마음, 심장
+anima|영혼
+caput|머리
+oculus|눈(신체)
+auris|귀
+os|입
+manus|손
+pes|발
+facies|얼굴
+vox|목소리
+nomen|이름
+lacrima|눈물
+vulnus|상처
+# 자연, 동물
+caelum|하늘
+terra|땅
+mare|바다
+aqua|물
+ignis|불
+ventus|바람
+lux|빛
+tenebrae|어둠
+sol|해, 태양
+luna|달(천체)
+stella|별
+nubes|구름
+pluvia|비
+diluvium|홍수, 대홍수
+mons|산
+flumen|강
+desertum|광야
+mundus|세상
+lapis|돌
+petra|바위, 반석
+pulvis|먼지
+arbor|나무
+lignum|나무토막, 목재
+fructus|열매
+flos|꽃
+semen|씨앗
+vitis|포도나무
+vinea|포도밭
+ficus|무화과나무
+oliva|올리브
+spina|가시
+agnus|어린양
+ovis|양
+grex|양 떼, 무리
+bos|소
+asinus|당나귀
+leo|사자
+serpens|뱀
+columba|비둘기
+corvus|까마귀
+piscis|물고기
+lupus|늑대
+draco|용
+bestia|짐승
+# 물건, 장소
+crux|십자가
+corona|왕관, 화관
+gladius|칼
+scutum|방패
+virga|지팡이, 막대기
+lucerna|등잔
+candela|초
+oleum|기름
+panis|빵
+vinum|포도주
+mel|꿀
+sal|소금
+manna|만나
+calix|잔, 성작
+cena|저녁 식사, 만찬
+mensa|식탁
+aurum|금
+argentum|은
+tus|유향
+myrrha|몰약
+thesaurus|보물
+pecunia|돈
+vestis|옷
+arca|방주, 궤
+navis|배
+rete|그물
+altare|제단
+templum|성전
+synagoga|회당
+tabernaculum|성막, 장막
+domus|집
+ianua|문
+porta|성문
+civitas|도성, 도시
+via|길
+sepulcrum|무덤
+praesepe|구유
+liber|책
+clavis|열쇠
+tuba|나팔
+# 시간, 숫자
+dies|날, 낮
+nox|밤
+hora|시간
+annus|해, 년
+sabbatum|안식일
+hodie|오늘
+cras|내일
+nunc|지금
+semper|항상
+aeternus|영원한
+saeculum|세대, 시대
+unus|하나, 1
+duo|둘, 2
+tres|셋, 3
+septem|일곱, 7
+decem|열, 10
+duodecim|열둘, 12
+primus|첫째의
+novissimus|마지막의
+# 동사
+amo|사랑하다
+credo|믿다
+spero|희망하다
+oro|기도하다
+laudo|찬미하다
+benedico|축복하다
+adoro|흠숭하다, 경배하다
+dico|말하다
+audio|듣다
+video|보다
+scio|알다
+venio|오다
+vado|가다
+sequor|따르다
+voco|부르다
+mitto|보내다
+do|주다
+accipio|받다
+quaero|찾다, 구하다
+invenio|발견하다
+manduco|먹다
+bibo|마시다
+dormio|자다
+surgo|일어나다
+ambulo|걷다
+sedeo|앉다
+vivo|살다
+morior|죽다
+resurgo|부활하다
+creo|창조하다
+facio|하다, 만들다
+salvo|구원하다
+sano|고치다, 낫게 하다
+libero|해방하다
+dimitto|용서하다, 떠나보내다
+pecco|죄를 짓다
+ploro|울다
+gaudeo|기뻐하다
+timeo|두려워하다
+servio|섬기다
+doceo|가르치다
+scribo|쓰다
+lego|읽다
+aperio|열다
+claudo|닫다
+baptizo|세례를 주다
+crucifigo|십자가에 못 박다
+regno|다스리다
+vigilo|깨어 있다
+# 형용사, 기타
+magnus|큰
+parvus|작은
+bonus|좋은, 선한
+malus|나쁜, 악한
+iustus|의로운
+impius|불경한
+beatus|복된, 행복한
+fidelis|충실한
+omnipotens|전능한
+humilis|겸손한
+superbus|교만한
+mitis|온유한
+mundus corde|마음이 깨끗한
+verus|참된
+novus|새로운
+vetus|오래된
+plenus|가득한
+omnis|모든
+multus|많은
+paucus|적은
+solus|홀로, 유일한
+et|그리고
+sed|그러나
+quia|왜냐하면
+ecce|보라
+ita|그렇게
+non|아니다
+cum|~와 함께
+sine|~없이
+in|~안에
+de|~에 관하여, ~로부터
+pro|~을 위하여
+contra|~에 맞서
+quis|누가
+quid|무엇
+ubi|어디에

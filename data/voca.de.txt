@@ -1,0 +1,270 @@
+# 독일어 기초 단어장 (/독일어 제시)
+# 형식: 단어|뜻   (뜻이 여러 개면 쉼표로 구분, '#' 으로 시작하는 줄은 무시)
+# 인사, 기본 표현
+Hallo|안녕
+Tschüss|잘 가
+Auf Wiedersehen|안녕히 가세요
+Guten Morgen|좋은 아침입니다
+Guten Tag|안녕하세요 (낮 인사)
+Guten Abend|안녕하세요 (저녁 인사)
+Gute Nacht|안녕히 주무세요
+Danke|고맙습니다
+Bitte|부탁합니다, 천만에요
+Entschuldigung|실례합니다, 미안합니다
+ja|네
+nein|아니요
+Willkommen|환영합니다
+Prost|건배
+# 사람, 가족
+ich|나
+du|너
+er|그
+sie|그녀, 그들
+wir|우리
+der Mann|남자, 남편
+die Frau|여자, 아내
+das Kind|아이
+der Junge|소년
+das Mädchen|소녀
+der Vater|아버지
+die Mutter|어머니
+der Bruder|형제
+die Schwester|자매
+der Sohn|아들
+die Tochter|딸
+der Großvater|할아버지
+die Großmutter|할머니
+der Onkel|삼촌
+die Tante|이모, 고모
+die Eltern|부모
+der Freund|친구
+die Familie|가족
+das Baby|아기
+der Name|이름
+der Mensch|사람
+der Lehrer|선생님
+der Student|대학생
+der Arzt|의사
+# 숫자, 시간
+eins|하나, 1
+zwei|둘, 2
+drei|셋, 3
+vier|넷, 4
+fünf|다섯, 5
+sechs|여섯, 6
+sieben|일곱, 7
+acht|여덟, 8
+neun|아홉, 9
+zehn|열, 10
+hundert|백, 100
+tausend|천, 1000
+der Tag|날, 하루
+die Nacht|밤
+der Morgen|아침
+der Abend|저녁
+heute|오늘
+morgen|내일
+gestern|어제
+jetzt|지금
+die Woche|주
+der Monat|달, 월
+das Jahr|년, 해
+die Stunde|시간
+die Minute|분
+Montag|월요일
+Dienstag|화요일
+Mittwoch|수요일
+Donnerstag|목요일
+Freitag|금요일
+Samstag|토요일
+Sonntag|일요일
+der Frühling|봄
+der Sommer|여름
+der Herbst|가을
+der Winter|겨울
+# 색
+rot|빨간색
+blau|파란색
+grün|초록색
+gelb|노란색
+weiß|하얀색
+schwarz|검은색
+grau|회색
+braun|갈색
+# 음식
+das Wasser|물
+das Brot|빵
+die Milch|우유
+der Kaffee|커피
+der Tee|차
+der Wein|와인
+das Bier|맥주
+der Saft|주스
+das Fleisch|고기
+die Wurst|소시지
+der Fisch|물고기, 생선
+das Ei|달걀
+der Käse|치즈
+der Reis|쌀, 밥
+die Suppe|수프
+das Obst|과일
+der Apfel|사과
+die Banane|바나나
+die Tomate|토마토
+die Kartoffel|감자
+das Salz|소금
+der Zucker|설탕
+die Butter|버터
+der Kuchen|케이크
+das Essen|음식
+das Frühstück|아침 식사
+# 동물, 자연
+der Hund|개
+die Katze|고양이
+der Vogel|새
+das Pferd|말
+die Kuh|소
+das Schwein|돼지
+die Maus|쥐
+das Tier|동물
+die Sonne|해, 태양
+der Mond|달(천체)
+der Stern|별
+der Himmel|하늘
+das Meer|바다
+der Fluss|강
+der Berg|산
+der Baum|나무
+die Blume|꽃
+der Wald|숲
+der Regen|비
+der Schnee|눈(날씨)
+der Wind|바람
+das Feuer|불
+die Erde|땅, 지구
+# 집, 물건, 장소
+das Haus|집
+die Tür|문
+das Fenster|창문
+der Tisch|탁자
+der Stuhl|의자
+das Bett|침대
+das Zimmer|방
+die Küche|부엌
+das Bad|욕실
+der Schlüssel|열쇠
+das Buch|책
+der Stift|펜, 필기구
+das Papier|종이
+das Telefon|전화
+die Uhr|시계
+die Tasche|가방, 주머니
+die Kleidung|옷
+der Schuh|신발
+das Hemd|셔츠
+der Hut|모자
+das Geld|돈
+das Auto|자동차
+der Zug|기차
+der Bus|버스
+das Flugzeug|비행기
+das Fahrrad|자전거
+die Schule|학교
+die Stadt|도시
+die Straße|거리
+der Laden|가게
+das Krankenhaus|병원
+der Bahnhof|기차역
+das Land|나라, 시골
+die Welt|세계
+die Kirche|교회
+die Musik|음악
+# 몸
+der Kopf|머리
+das Auge|눈(신체)
+die Nase|코
+der Mund|입
+das Ohr|귀
+die Hand|손
+der Arm|팔
+das Bein|다리
+der Fuß|발
+das Haar|머리카락
+das Herz|심장, 마음
+# 동사
+sein|~이다, ~에 있다
+haben|가지다
+gehen|가다
+kommen|오다
+essen|먹다
+trinken|마시다
+schlafen|자다
+sprechen|말하다
+lesen|읽다
+schreiben|쓰다
+sehen|보다
+hören|듣다
+lieben|사랑하다
+machen|하다, 만들다
+wohnen|살다, 거주하다
+arbeiten|일하다
+lernen|배우다
+kaufen|사다
+öffnen|열다
+schließen|닫다
+laufen|달리다
+singen|노래하다
+tanzen|춤추다
+spielen|놀다
+wissen|알다
+geben|주다
+helfen|돕다
+fragen|묻다
+# 형용사, 기타
+gut|좋은
+schlecht|나쁜
+groß|큰
+klein|작은
+neu|새로운
+alt|늙은, 오래된
+jung|젊은
+schön|아름다운
+hässlich|못생긴
+glücklich|행복한
+traurig|슬픈
+heiß|뜨거운
+kalt|차가운
+warm|따뜻한
+schnell|빠른
+langsam|느린
+einfach|쉬운, 간단한
+schwer|어려운, 무거운
+hoch|높은
+lang|긴
+kurz|짧은
+viel|많은
+wenig|적은
+billig|값싼
+teuer|비싼
+müde|피곤한
+krank|아픈
+reich|부유한
+lecker|맛있는
+hier|여기
+dort|저기
+sehr|매우
+immer|항상
+nie|절대 ~않다
+auch|또한
+und|그리고
+oder|또는
+aber|그러나
+mit|~와 함께
+ohne|~없이
+was|무엇
+wer|누구
+wo|어디
+wann|언제
+wie|어떻게
+warum|왜
+die Liebe|사랑
