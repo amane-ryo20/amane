@@ -1,4 +1,4 @@
-// 레벨링: 채팅 1번 = 1포인트, 음성 채널에 1분 있을 때마다 1포인트.
+// 레벨링: 채팅 1번 = 1포인트, 음성 채널에 1분 있을 때마다 1포인트. (단어 퀴즈 정답 포인트는 voca.ts)
 // 레벨이 오르면 크레딧을 받아요. 포인트와 크레딧은 amane.db (SQLite) 에 서버별로 저장해요.
 import {
   ChannelType,
@@ -8,6 +8,7 @@ import {
   type ChatInputCommandInteraction,
   type Client,
   type Guild,
+  type GuildMember,
   type Message,
   type SendableChannels,
 } from 'discord.js';
@@ -191,6 +192,14 @@ function onMessage(message: Message): void {
   } catch (err) {
     console.error('채팅 포인트 지급 실패:', err);
   }
+}
+
+/** 퀴즈 정답처럼 한 번에 여러 포인트를 줘요. 등급 역할과 레벨업 안내도 채팅 포인트와 똑같이 처리해요. */
+export function awardPoints(member: GuildMember, amount: number, channel: SendableChannels | null): void {
+  const { guild, id } = member;
+  const up = addPoint(guild.id, id, amount);
+  void syncTierRole(member, up?.level ?? levelInfo(getMember(guild.id, id).points).level);
+  if (up) void announce(guild, channel, id, up);
 }
 
 function voiceTick(client: Client): void {

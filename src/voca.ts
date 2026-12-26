@@ -1,5 +1,6 @@
 // 단어 외우기 (/단어 <언어> 제시, /단어 <언어> 보기. 언어: 영어, 스페인어, 독일어, 라틴어, 일본어)
 // - 제시: 단어 하나와 뜻 4개(정답 1 + 무작위 오답 3)를 버튼으로 보여 줘요. 틀리면 내 오답 노트(amane.db)에 저장해요.
+//   맞히면 레벨 포인트를 줘요.
 // - 보기: 내 오답 노트를 최근에 틀린 순서로 보여 줘요. (오답 노트는 언어마다 따로예요)
 // 단어 목록은 data/voca*.txt 에 있어요. (한 줄에 "단어|뜻")
 import { randomInt } from 'node:crypto';
@@ -14,12 +15,15 @@ import {
   InteractionContextType,
   MessageFlags,
   SlashCommandBuilder,
+  type ButtonInteraction,
   type ChatInputCommandInteraction,
 } from 'discord.js';
 import { getDb } from './db';
+import { awardPoints } from './leveling';
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const CHOICES = 4;
+const CORRECT_POINTS = 10; // 정답 한 번에 주는 레벨 포인트
 const ANSWER_TIMEOUT_MS = 60_000;
 const PAGE_SIZE = 15;
 const PAGE_TIMEOUT_MS = 60_000;
@@ -156,6 +160,18 @@ export function handle(interaction: ChatInputCommandInteraction): Promise<unknow
   return interaction.options.getSubcommand() === '보기' ? showWrong(interaction, deck) : quiz(interaction, deck);
 }
 
+/** 정답 포인트를 지급해요. 실패해도 정답 표시는 그대로 되도록 여기서 기록만 해요. */
+function award(i: ButtonInteraction): boolean {
+  if (!i.inCachedGuild()) return false;
+  try {
+    awardPoints(i.member, CORRECT_POINTS, i.channel?.isSendable() ? i.channel : null);
+    return true;
+  } catch (err) {
+    console.error('단어 포인트 지급 실패:', err);
+    return false;
+  }
+}
+
 /** /단어 <언어> 제시 */
 async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
   const userId = interaction.user.id;
@@ -211,10 +227,15 @@ async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promi
       const picked = choices[Number(i.customId.split(':')[2])];
       const correct = picked === answer;
       if (!correct) saveWrong(userId, deck.lang, answer);
+      const awarded = correct && award(i);
       await i.update({
         embeds: [
           correct
-            ? embed(COLOR_CORRECT, `정답입니다, <@${userId}>선생님.\n**${answer.word}** : ${answer.meaning}`)
+            ? embed(
+                COLOR_CORRECT,
+                `정답입니다, <@${userId}>선생님.${awarded ? ` 레벨 포인트 **${CORRECT_POINTS}** 을(를) 지급했습니다.` : ''}\n` +
+                  `**${answer.word}** : ${answer.meaning}`,
+              )
             : embed(
                 COLOR_WRONG,
                 `오답입니다, <@${userId}>선생님.\n**${answer.word}** : ${answer.meaning}\n\n` +
