@@ -229,6 +229,20 @@ export const commands = [
     ),
 
   new SlashCommandBuilder()
+    .setName('로그')
+    .setDescription('서버 로그를 설정합니다. (관리자 전용)')
+    .setContexts(InteractionContextType.Guild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addSubcommand((s) =>
+      s
+        .setName('채널')
+        .setDescription('이 서버의 로그(메시지 수정/삭제, 입장/퇴장 등)를 기록할 채널을 지정합니다. (관리자 전용)')
+        .addStringOption((o) =>
+          o.setName('채널아이디').setDescription("채널 ID (그만 기록하려면 '해제' 입력)").setRequired(true),
+        ),
+    ),
+
+  new SlashCommandBuilder()
     .setName('접속시간')
     .setDescription('접속 시간 보고를 설정합니다. (관리자 전용)')
     .setContexts(InteractionContextType.Guild)

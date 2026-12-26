@@ -1,37 +1,27 @@
-// 서버 로그 기능: 서버 변경사항, 메시지 수정/삭제, 멤버/음성 활동 등을 한 채널에 기록합니다.
+// 서버 로그 기능: 서버 변경사항, 메시지 수정/삭제, 멤버/음성 활동 등을 서버마다 정한 채널에 기록합니다.
 import {
   EmbedBuilder,
   AuditLogEvent,
   PermissionsBitField,
   ChannelType,
+  MessageFlags,
+  PermissionFlagsBits,
+  type ChatInputCommandInteraction,
   type Client,
   type Guild,
   type GuildBasedChannel,
-  type GuildTextBasedChannel,
   type User,
   type PartialUser,
   type APIEmbedField,
 } from 'discord.js';
+import { getDb } from './db';
 
-// ╔══════════════════════════════════════════════════════════════════════╗
-// ║  ★★★ 로그 채널 ID 지정란 ★★★                                          ║
-// ║                                                                      ║
-// ║  로그가 올라올 "텍스트 채널"의 ID를 아래에 넣어 주세요.                 ║
-// ║                                                                      ║
-// ║  ID 확인 방법                                                         ║
-// ║   1) 디스코드 설정 > 고급 > '개발자 모드' 켜기                         ║
-// ║   2) 로그를 받을 채널을 우클릭 > 'ID 복사'                             ║
-// ║   3) 아래 따옴표 안의 글자를 지우고 붙여넣기 (숫자 17~20자리)           ║
-// ║                                                                      ║
-// ║  입력 방법은 둘 중 하나만 쓰면 됩니다.                                 ║
-// ║   A) 이 파일의 아래 줄에 직접 입력                                     ║
-// ║   B) .env 파일에 LOG_CHANNEL_ID=채널ID 한 줄 추가 (A보다 우선 적용)     ║
-// ║                                                                      ║
-// ║  비워 두거나 잘못 입력하면 로그 기능만 꺼지고 나머지 기능은 정상 동작.   ║
-// ║  봇에게 그 채널의 '채널 보기', '메시지 보내기', '링크 임베드' 권한 필요. ║
-// ║  (누가 했는지 표시하려면 서버 권한 '감사 로그 보기'도 필요)             ║
-// ╚══════════════════════════════════════════════════════════════════════╝
-const LOG_CHANNEL_ID = process.env.LOG_CHANNEL_ID || '여기에_로그_채널_ID_입력';
+// 로그 채널은 서버마다 관리자가 /로그 채널 로 정해요. 정하지 않은 서버의 로그는 어디에도 올리지 않아요.
+// 기본 서버만 예외로, 명령어로 정한 적이 없으면 .env 의 LOG_CHANNEL_ID 채널을 써요. (기본 서버 안의 채널일 때만)
+// 봇에게 그 채널의 '채널 보기', '메시지 보내기', '링크 임베드' 권한이 필요하고,
+// 누가 했는지 표시하려면 서버 권한 '감사 로그 보기'도 필요해요.
+const HOME_GUILD_ID = '1558426664688418847';
+const LOG_CHANNEL_ID = process.env.LOG_CHANNEL_ID ?? '';
 
 // ───────────────────────── 내부 유틸 ─────────────────────────
 type LogKind = 'create' | 'delete' | 'update' | 'info';
@@ -39,7 +29,8 @@ const COLOR: Record<LogKind, number> = { create: 0x57f287, delete: 0xed4245, upd
 const ID_PATTERN = /^\d{17,20}$/;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-let logChannel: GuildTextBasedChannel | null = null;
+let defaultChannelId: string | null = null; // 기본 서버에서 쓰는 .env 의 채널 (init 에서 확인한 뒤 채워요)
+let client: Client | null = null;
 const errMsg = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 const cut = (text: unknown, max = 1000): string => {
@@ -97,14 +88,86 @@ function addExecutor(embed: EmbedBuilder, ex: Executor | null, fallback?: string
   if (ex?.reason) embed.addFields({ name: '사유', value: cut(ex.reason) });
 }
 
-// 로그 전송 (다른 서버의 이벤트는 로그 채널이 있는 서버만 기록)
+// ───────────────────────── 서버별 로그 채널 ─────────────────────────
+let tableReady = false;
+function db() {
+  const d = getDb();
+  if (!tableReady) {
+    d.exec(`
+      CREATE TABLE IF NOT EXISTS log_channels (
+        guild_id   TEXT PRIMARY KEY,
+        channel_id TEXT  -- NULL 이면 '해제'한 서버 (기본 서버도 .env 의 채널을 쓰지 않아요)
+      );
+    `);
+    tableReady = true;
+  }
+  return d;
+}
+
+function getChannelId(guildId: string): string | null {
+  const row = db().prepare('SELECT channel_id FROM log_channels WHERE guild_id = ?').get(guildId) as
+    | { channel_id: string | null }
+    | undefined;
+  if (row) return row.channel_id;
+  return guildId === HOME_GUILD_ID ? defaultChannelId : null;
+}
+
+// 로그 전송 (그 일이 일어난 서버의 로그 채널에만 보내요)
 async function send(guild: { id: string } | null | undefined, embed: EmbedBuilder): Promise<void> {
-  if (!logChannel || !guild || guild.id !== logChannel.guildId) return;
+  if (!guild || !client) return;
   try {
-    await logChannel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    const channelId = getChannelId(guild.id);
+    if (!channelId) return;
+    const channel = await client.channels.fetch(channelId);
+    if (!channel?.isSendable() || channel.isDMBased() || channel.guildId !== guild.id) {
+      throw new Error(`${guild.id} 서버의 채널 ${channelId} 에 보낼 수 없어요.`);
+    }
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
   } catch (err) {
     console.error('[로그] 전송 실패:', errMsg(err));
   }
+}
+
+/** /로그 채널 채널아이디:<ID 또는 '해제'> (관리자 전용) */
+export async function setChannel(interaction: ChatInputCommandInteraction): Promise<unknown> {
+  if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+    return interaction.reply({ content: '관리자만 사용할 수 있는 명령어입니다, 선생님.', flags: MessageFlags.Ephemeral });
+  }
+
+  const guildId = interaction.guildId!;
+  const save = (channelId: string | null) =>
+    db()
+      .prepare(
+        `INSERT INTO log_channels (guild_id, channel_id) VALUES (?, ?)
+         ON CONFLICT(guild_id) DO UPDATE SET channel_id = excluded.channel_id`,
+      )
+      .run(guildId, channelId);
+
+  const input = interaction.options.getString('채널아이디', true).trim();
+  if (input === '해제') {
+    save(null);
+    return interaction.reply({ content: '이제 이 서버의 로그를 기록하지 않겠습니다.' });
+  }
+
+  const id = input.replace(/[<#>]/g, '');
+  const channel = ID_PATTERN.test(id) ? await interaction.guild!.channels.fetch(id).catch(() => null) : null;
+  if (!channel || channel.type === ChannelType.GuildCategory || !channel.isSendable()) {
+    return interaction.reply({
+      content: '선생님, 이 서버에서 해당 ID의 채팅 채널을 찾지 못했습니다. 채널 우클릭 > ID 복사로 다시 입력해 주십시오.',
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+  const me = interaction.guild!.members.me;
+  const needed = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks];
+  if (me && !channel.permissionsFor(me).has(needed)) {
+    return interaction.reply({
+      content: `선생님, 아마네에게 <#${channel.id}> 에 메시지(임베드)를 보낼 권한이 없습니다. 권한을 먼저 확인해 주십시오.`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  save(channel.id);
+  return interaction.reply({ content: `앞으로 이 서버의 로그를 <#${channel.id}> 에 기록하겠습니다.` });
 }
 
 const bitNames = (bits: bigint): string => new PermissionsBitField(bits).toArray().join(', ');
@@ -148,9 +211,10 @@ interface ChannelFields {
 }
 
 // ───────────────────────── 이벤트 등록 ─────────────────────────
-export function register(client: Client): void {
+export function register(c: Client): void {
+  client = c;
   // ── 메시지 삭제 ──
-  client.on('messageDelete', async (msg) => {
+  c.on('messageDelete', async (msg) => {
     if (!msg.guild || msg.author?.bot) return;
     const embed = makeEmbed('delete', '메시지 삭제');
     embed.addFields(
@@ -176,7 +240,7 @@ export function register(client: Client): void {
   });
 
   // ── 메시지 일괄 삭제 ──
-  client.on('messageDeleteBulk', async (messages, channel) => {
+  c.on('messageDeleteBulk', async (messages, channel) => {
     const guild = channel.guild;
     if (!guild) return;
     const lines = [...messages.values()]
@@ -191,7 +255,7 @@ export function register(client: Client): void {
   });
 
   // ── 메시지 수정 ──
-  client.on('messageUpdate', async (oldMsg, newMsg) => {
+  c.on('messageUpdate', async (oldMsg, newMsg) => {
     if (!newMsg.guild) return;
     try {
       if (newMsg.partial) await newMsg.fetch();
@@ -217,7 +281,7 @@ export function register(client: Client): void {
   });
 
   // ── 멤버 입장/퇴장 ──
-  client.on('guildMemberAdd', async (m) => {
+  c.on('guildMemberAdd', async (m) => {
     const embed = makeEmbed('create', '멤버 입장').addFields(
       { name: '유저', value: userText(m.user) },
       { name: '계정 생성일', value: unixR(m.user.createdTimestamp) },
@@ -226,7 +290,7 @@ export function register(client: Client): void {
     await send(m.guild, embed);
   });
 
-  client.on('guildMemberRemove', async (m) => {
+  c.on('guildMemberRemove', async (m) => {
     const embed = makeEmbed('delete', '멤버 퇴장').addFields(
       { name: '유저', value: userText(m.user) },
       { name: '현재 멤버 수', value: String(m.guild.memberCount) },
@@ -243,7 +307,7 @@ export function register(client: Client): void {
   });
 
   // ── 차단 ──
-  client.on('guildBanAdd', async (ban) => {
+  c.on('guildBanAdd', async (ban) => {
     const embed = makeEmbed('delete', '멤버 차단').addFields({ name: '유저', value: userText(ban.user) });
     const ex = await executorOf(ban.guild, AuditLogEvent.MemberBanAdd, ban.user.id);
     addExecutor(embed, ex);
@@ -251,7 +315,7 @@ export function register(client: Client): void {
     await send(ban.guild, embed);
   });
 
-  client.on('guildBanRemove', async (ban) => {
+  c.on('guildBanRemove', async (ban) => {
     const embed = makeEmbed('create', '차단 해제').addFields({ name: '유저', value: userText(ban.user) });
     const ex = await executorOf(ban.guild, AuditLogEvent.MemberBanRemove, ban.user.id);
     addExecutor(embed, ex);
@@ -259,7 +323,7 @@ export function register(client: Client): void {
   });
 
   // ── 멤버 정보 변경 (닉네임, 역할, 타임아웃) ──
-  client.on('guildMemberUpdate', async (oldM, newM) => {
+  c.on('guildMemberUpdate', async (oldM, newM) => {
     if (oldM.partial) return; // 이전 정보를 몰라서 비교 불가
     const fields = [];
     let evType = AuditLogEvent.MemberUpdate;
@@ -299,7 +363,7 @@ export function register(client: Client): void {
   });
 
   // ── 채널 생성/삭제/수정 ──
-  client.on('channelCreate', async (ch) => {
+  c.on('channelCreate', async (ch) => {
     if (!ch.guild) return;
     const embed = makeEmbed('create', '채널 생성').addFields(
       { name: '채널', value: chText(ch) },
@@ -310,7 +374,7 @@ export function register(client: Client): void {
     await send(ch.guild, embed);
   });
 
-  client.on('channelDelete', async (ch) => {
+  c.on('channelDelete', async (ch) => {
     if (ch.isDMBased()) return;
     const embed = makeEmbed('delete', '채널 삭제').addFields(
       { name: '채널 이름', value: `${ch.name} (${ch.id})` },
@@ -321,7 +385,7 @@ export function register(client: Client): void {
     await send(ch.guild, embed);
   });
 
-  client.on('channelUpdate', async (oldCh, newCh) => {
+  c.on('channelUpdate', async (oldCh, newCh) => {
     if (oldCh.isDMBased() || newCh.isDMBased()) return;
     // 채널 종류마다 가진 속성이 달라서, 비교에 쓰는 속성을 선택적 필드로 묶어 다룹니다.
     const o = oldCh as ChannelFields;
@@ -348,7 +412,7 @@ export function register(client: Client): void {
   });
 
   // ── 스레드 ──
-  client.on('threadCreate', async (t) => {
+  c.on('threadCreate', async (t) => {
     const embed = makeEmbed('create', '스레드 생성').addFields(
       { name: '스레드', value: chText(t) },
       { name: '상위 채널', value: t.parent ? chText(t.parent) : '알 수 없음' },
@@ -357,7 +421,7 @@ export function register(client: Client): void {
     await send(t.guild, embed);
   });
 
-  client.on('threadDelete', async (t) => {
+  c.on('threadDelete', async (t) => {
     const embed = makeEmbed('delete', '스레드 삭제').addFields(
       { name: '스레드 이름', value: `${t.name} (${t.id})` },
       { name: '상위 채널', value: t.parent ? chText(t.parent) : '알 수 없음' },
@@ -366,19 +430,19 @@ export function register(client: Client): void {
   });
 
   // ── 역할 ──
-  client.on('roleCreate', async (r) => {
+  c.on('roleCreate', async (r) => {
     const embed = makeEmbed('create', '역할 생성').addFields({ name: '역할', value: `<@&${r.id}> (${r.name})` });
     addExecutor(embed, await executorOf(r.guild, AuditLogEvent.RoleCreate, r.id));
     await send(r.guild, embed);
   });
 
-  client.on('roleDelete', async (r) => {
+  c.on('roleDelete', async (r) => {
     const embed = makeEmbed('delete', '역할 삭제').addFields({ name: '역할 이름', value: `${r.name} (${r.id})` });
     addExecutor(embed, await executorOf(r.guild, AuditLogEvent.RoleDelete, r.id));
     await send(r.guild, embed);
   });
 
-  client.on('roleUpdate', async (o, n) => {
+  c.on('roleUpdate', async (o, n) => {
     const f = [];
     if (o.name !== n.name) f.push({ name: '이름', value: `${o.name}  →  ${n.name}` });
     if (o.color !== n.color) {
@@ -398,7 +462,7 @@ export function register(client: Client): void {
   });
 
   // ── 서버 설정 ──
-  client.on('guildUpdate', async (o, n) => {
+  c.on('guildUpdate', async (o, n) => {
     const f = [];
     if (o.name !== n.name) f.push({ name: '서버 이름', value: `${o.name}  →  ${n.name}` });
     if (o.icon !== n.icon) f.push({ name: '서버 아이콘', value: '변경됨' });
@@ -426,21 +490,21 @@ export function register(client: Client): void {
   });
 
   // ── 이모지 ──
-  client.on('emojiCreate', async (e) => {
+  c.on('emojiCreate', async (e) => {
     const embed = makeEmbed('create', '이모지 추가').addFields({ name: '이름', value: `${e.name} (${e.id})` });
     embed.setThumbnail(e.imageURL());
     addExecutor(embed, await executorOf(e.guild, AuditLogEvent.EmojiCreate, e.id));
     await send(e.guild, embed);
   });
 
-  client.on('emojiDelete', async (e) => {
+  c.on('emojiDelete', async (e) => {
     const embed = makeEmbed('delete', '이모지 삭제').addFields({ name: '이름', value: `${e.name} (${e.id})` });
     embed.setThumbnail(e.imageURL());
     addExecutor(embed, await executorOf(e.guild, AuditLogEvent.EmojiDelete, e.id));
     await send(e.guild, embed);
   });
 
-  client.on('emojiUpdate', async (o, n) => {
+  c.on('emojiUpdate', async (o, n) => {
     if (o.name === n.name) return;
     const embed = makeEmbed('update', '이모지 이름 변경').addFields({ name: '변경', value: `${o.name}  →  ${n.name}` });
     embed.setThumbnail(n.imageURL());
@@ -449,7 +513,7 @@ export function register(client: Client): void {
   });
 
   // ── 음성 채널 ──
-  client.on('voiceStateUpdate', async (o, n) => {
+  c.on('voiceStateUpdate', async (o, n) => {
     if (o.channelId === n.channelId) return; // 입장/퇴장/이동만 기록
     const member = n.member ?? o.member;
     if (!member || member.user.bot) return;
@@ -469,7 +533,7 @@ export function register(client: Client): void {
   });
 
   // ── 초대 링크 ──
-  client.on('inviteCreate', async (inv) => {
+  c.on('inviteCreate', async (inv) => {
     if (!inv.guild) return;
     const embed = makeEmbed('create', '초대 링크 생성').addFields(
       { name: '코드', value: inv.code },
@@ -481,7 +545,7 @@ export function register(client: Client): void {
     await send(inv.guild, embed);
   });
 
-  client.on('inviteDelete', async (inv) => {
+  c.on('inviteDelete', async (inv) => {
     if (!inv.guild) return;
     const embed = makeEmbed('delete', '초대 링크 삭제').addFields(
       { name: '코드', value: inv.code },
@@ -491,19 +555,19 @@ export function register(client: Client): void {
   });
 }
 
-// 봇이 준비되면 로그 채널을 찾아둡니다.
+// 봇이 준비되면 .env 의 로그 채널이 기본 서버의 채널인지 확인해요.
 export async function init(client: Client): Promise<void> {
-  if (!ID_PATTERN.test(LOG_CHANNEL_ID)) {
-    console.warn('[로그] 로그 채널 ID가 설정되지 않아 로그 기능이 꺼져 있어요. logger.ts 상단을 확인하세요.');
-    return;
-  }
+  if (!ID_PATTERN.test(LOG_CHANNEL_ID)) return; // 비워 두면 /로그 채널 로 정한 채널만 써요.
   try {
     const ch = await client.channels.fetch(LOG_CHANNEL_ID);
     if (!ch?.isTextBased() || ch.isDMBased()) throw new Error('서버의 텍스트 채널이 아니에요.');
-    logChannel = ch;
-    console.log(`[로그] 로그 채널: #${ch.name} (${ch.guild.name})`);
+    if (ch.guildId !== HOME_GUILD_ID) {
+      console.warn(`[로그] LOG_CHANNEL_ID 가 기본 서버의 채널이 아니라서 쓰지 않아요. (${ch.guild.name})`);
+      return;
+    }
+    defaultChannelId = ch.id;
+    console.log(`[로그] 기본 서버 로그 채널: #${ch.name} (${ch.guild.name})`);
   } catch (err) {
     console.error('[로그] 로그 채널을 불러오지 못했어요. ID와 봇 권한을 확인하세요:', errMsg(err));
   }
 }
-

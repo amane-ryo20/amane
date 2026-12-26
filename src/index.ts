@@ -232,6 +232,10 @@ client.on('interactionCreate', async (interaction) => {
       return await welcome.setChannel(interaction);
     }
 
+    if (name === '로그 채널') {
+      return await logger.setChannel(interaction);
+    }
+
     if (name === '접속시간 채널') {
       return await online.setChannel(interaction);
     }
