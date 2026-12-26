@@ -1,6 +1,6 @@
 // 단어 외우기 (/단어 <언어> 제시, /단어 <언어> 보기. 언어: 영어, 스페인어, 독일어, 라틴어, 일본어)
 // - 제시: 단어 하나와 뜻 4개(정답 1 + 무작위 오답 3)를 버튼으로 보여 줘요. 틀리면 내 오답 노트(amane.db)에 저장해요.
-//   맞히면 레벨 포인트를 줘요.
+//   맞히면 레벨 포인트를 줘요. 답이 나오면 "다음 문제" 버튼으로 같은 메시지에서 계속 풀 수 있어요.
 // - 보기: 내 오답 노트를 최근에 틀린 순서로 보여 줘요. (오답 노트는 언어마다 따로예요)
 // 단어 목록은 data/voca*.txt 에 있어요. (한 줄에 "단어|뜻")
 import { randomInt } from 'node:crypto';
@@ -25,6 +25,7 @@ const DATA_DIR = path.join(__dirname, '..', 'data');
 const CHOICES = 4;
 const CORRECT_POINTS = 10; // 정답 한 번에 주는 레벨 포인트
 const ANSWER_TIMEOUT_MS = 60_000;
+const NEXT_TIMEOUT_MS = 5 * 60_000; // 답이 나온 뒤 "다음 문제" 버튼을 남겨 두는 시간
 const PAGE_SIZE = 15;
 const PAGE_TIMEOUT_MS = 60_000;
 const COLOR = '#4C9AFF';
@@ -172,10 +173,16 @@ function award(i: ButtonInteraction): boolean {
   }
 }
 
-/** /단어 <언어> 제시 */
+/** /단어 <언어> 제시 — 답이 나오면 같은 메시지에서 "다음 문제" 버튼으로 계속 풀 수 있어요. */
 async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promise<unknown> {
   const userId = interaction.user.id;
-  const { answer, choices } = makeQuiz(loadWords(deck));
+  const words = loadWords(deck);
+  let { answer, choices } = makeQuiz(words);
+  let round = 0; // 몇 번째 문제인지. 지난 문제의 버튼이 늦게 눌려도 새 문제의 답으로 치지 않아요.
+  let done = false; // 이번 문제의 답이 나왔는지
+  let timer: NodeJS.Timeout;
+  // 메시지는 명령어나 버튼을 쓴 뒤 15분까지만 고칠 수 있어서, 늘 가장 최근 것으로 고쳐요.
+  let latest: ChatInputCommandInteraction | ButtonInteraction = interaction;
 
   const embed = (color: `#${string}`, text: string) =>
     new EmbedBuilder().setTitle(answer.word).setDescription(text).setColor(color);
@@ -193,24 +200,59 @@ async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promi
                 ? ButtonStyle.Danger
                 : ButtonStyle.Secondary;
         return new ButtonBuilder()
-          .setCustomId(`voca:${interaction.id}:${n}`)
+          .setCustomId(`voca:${interaction.id}:${round}:${n}`)
           .setLabel(c.meaning.slice(0, 80))
           .setStyle(style)
           .setDisabled(picked !== undefined);
       }),
     );
+  const nextRow = () =>
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`voca:${interaction.id}:${round}:next`)
+        .setLabel('다음 문제')
+        .setStyle(ButtonStyle.Primary),
+    );
 
-  const response = await interaction.reply({
+  const question = () => ({
     embeds: [embed(COLOR, `<@${userId}>선생님, 이 단어의 ${deck.asks}을 1분 안에 골라 주십시오.`)],
     components: [row()],
     allowedMentions: noMention,
   });
-
-  let done = false;
-  const collector = response.createMessageComponentCollector({
-    componentType: ComponentType.Button,
-    time: ANSWER_TIMEOUT_MS,
+  const result = (picked: Word | null, color: `#${string}`, text: string) => ({
+    embeds: [embed(color, text)],
+    components: [row(picked), nextRow()],
+    allowedMentions: noMention,
   });
+
+  const response = await interaction.reply(question());
+  const collector = response.createMessageComponentCollector({ componentType: ComponentType.Button });
+
+  const startTimer = (ms: number, onTimeout: () => Promise<unknown>) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      onTimeout().catch((err) => {
+        console.error('단어 시간 초과 처리 실패:', err);
+        collector.stop(); // 메시지가 지워졌거나 고칠 수 없으면 여기서 끝내요.
+      });
+    }, ms);
+  };
+
+  /** 답이 나온 뒤 "다음 문제"를 한동안 누르지 않으면 그 버튼만 치우고 끝내요. */
+  const waitForNext = (picked: Word | null) =>
+    startTimer(NEXT_TIMEOUT_MS, () => {
+      collector.stop();
+      return latest.editReply({ components: [row(picked)] });
+    });
+
+  const waitForAnswer = () =>
+    startTimer(ANSWER_TIMEOUT_MS, () => {
+      done = true;
+      waitForNext(null);
+      return latest.editReply(
+        result(null, COLOR, `시간이 지나 문제를 종료했습니다.\n**${answer.word}** : ${answer.meaning}`),
+      );
+    });
 
   collector.on('collect', async (i) => {
     try {
@@ -220,47 +262,51 @@ async function quiz(interaction: ChatInputCommandInteraction, deck: Deck): Promi
           flags: MessageFlags.Ephemeral,
         }));
       }
-      if (done) return void (await i.deferUpdate());
-      done = true;
-      collector.stop('answered');
 
-      const picked = choices[Number(i.customId.split(':')[2])];
+      const [, , clickedRound, button] = i.customId.split(':');
+      const isNext = button === 'next';
+      // 지난 문제의 버튼이거나 이미 처리한 버튼이면 넘어가요. (연달아 눌렀을 때)
+      if (Number(clickedRound) !== round || isNext !== done) return void (await i.deferUpdate());
+      latest = i;
+
+      if (isNext) {
+        const previous = answer;
+        do ({ answer, choices } = makeQuiz(words));
+        while (answer === previous); // 같은 단어가 바로 이어서 나오지 않게 해요.
+        round++;
+        done = false;
+        waitForAnswer();
+        return void (await i.update(question()));
+      }
+
+      done = true;
+      const picked = choices[Number(button)];
+      waitForNext(picked);
       const correct = picked === answer;
       if (!correct) saveWrong(userId, deck.lang, answer);
       const awarded = correct && award(i);
-      await i.update({
-        embeds: [
-          correct
-            ? embed(
-                COLOR_CORRECT,
-                `정답입니다, <@${userId}>선생님.${awarded ? ` 레벨 포인트 **${CORRECT_POINTS}** 을(를) 지급했습니다.` : ''}\n` +
-                  `**${answer.word}** : ${answer.meaning}`,
-              )
-            : embed(
-                COLOR_WRONG,
-                `오답입니다, <@${userId}>선생님.\n**${answer.word}** : ${answer.meaning}\n\n` +
-                  `틀린 단어로 저장했습니다. \`/${VOCA_COMMAND} ${deck.name} 보기\` 로 확인하실 수 있습니다.`,
-              ),
-        ],
-        components: [row(picked)],
-        allowedMentions: noMention,
-      });
+      await i.update(
+        correct
+          ? result(
+              picked,
+              COLOR_CORRECT,
+              `정답입니다, <@${userId}>선생님.${awarded ? ` 레벨 포인트 **${CORRECT_POINTS}** 을(를) 지급했습니다.` : ''}\n` +
+                `**${answer.word}** : ${answer.meaning}`,
+            )
+          : result(
+              picked,
+              COLOR_WRONG,
+              `오답입니다, <@${userId}>선생님.\n**${answer.word}** : ${answer.meaning}\n\n` +
+                `틀린 단어로 저장했습니다. \`/${VOCA_COMMAND} ${deck.name} 보기\` 로 확인하실 수 있습니다.`,
+            ),
+      );
     } catch (err) {
       console.error('단어 답 처리 실패:', err);
     }
   });
+  collector.on('end', () => clearTimeout(timer));
 
-  collector.on('end', () => {
-    if (done) return;
-    done = true;
-    interaction
-      .editReply({
-        embeds: [embed(COLOR, `시간이 지나 문제를 종료했습니다.\n**${answer.word}** : ${answer.meaning}`)],
-        components: [row(null)],
-        allowedMentions: noMention,
-      })
-      .catch((err) => console.error('단어 시간 초과 처리 실패:', err));
-  });
+  waitForAnswer();
   return;
 }
 
