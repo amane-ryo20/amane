@@ -23,6 +23,7 @@ import {
   type VoiceState,
 } from 'discord.js';
 import { spawn } from 'node:child_process';
+import { fullCommandName } from '../commandName';
 import { getDb } from '../db';
 import { queues } from '../music/context';
 import { getShoukaku } from '../music/lavalink';
@@ -36,40 +37,45 @@ const ffmpegPath = (): string => process.env.FFMPEG_PATH || ffmpegStatic || 'ffm
 const fishApiKey = (): string | undefined => process.env.FISH_AUDIO_API_KEY?.trim() || undefined;
 
 const CMD = {
-  setModel: '음성모델설정',
-  getModel: '음성모델확인',
-  skip: 'tts건너뛰기',
-  leave: 'tts종료', // 내 음성 모델 설정 지우기
+  setModel: '음성모델 설정',
+  getModel: '음성모델 확인',
+  skip: 'tts 건너뛰기',
+  leave: 'tts 종료', // 내 음성 모델 설정 지우기
 } as const;
 
 const MODEL_OPTION = '모델';
 
 // ───────────────────────── 명령어 ─────────────────────────
+/** "음성모델 설정" → "설정" */
+const subName = (fullName: string): string => fullName.split(' ')[1];
+
 export const ttsCommandData = [
   new SlashCommandBuilder()
-    .setName(CMD.setModel)
-    .setDescription('내 채팅을 읽어 줄 Fish Audio 음성 모델을 설정합니다.')
+    .setName('음성모델')
+    .setDescription('내 채팅을 읽어 줄 음성 모델을 관리합니다.')
     .setContexts(InteractionContextType.Guild)
-    .addStringOption((o) =>
-      o
-        .setName(MODEL_OPTION)
-        .setDescription('Fish Audio 음성 모델의 reference ID')
-        .setRequired(true)
-        .setMinLength(1)
-        .setMaxLength(200),
+    .addSubcommand((s) =>
+      s
+        .setName(subName(CMD.setModel))
+        .setDescription('내 채팅을 읽어 줄 Fish Audio 음성 모델을 설정합니다.')
+        .addStringOption((o) =>
+          o
+            .setName(MODEL_OPTION)
+            .setDescription('Fish Audio 음성 모델의 reference ID')
+            .setRequired(true)
+            .setMinLength(1)
+            .setMaxLength(200),
+        ),
+    )
+    .addSubcommand((s) => s.setName(subName(CMD.getModel)).setDescription('현재 설정된 내 음성 모델을 확인합니다.')),
+  new SlashCommandBuilder()
+    .setName('tts')
+    .setDescription('채팅 읽기(TTS)를 제어합니다.')
+    .setContexts(InteractionContextType.Guild)
+    .addSubcommand((s) => s.setName(subName(CMD.skip)).setDescription('현재 읽고 있는 TTS 를 건너뜁니다.'))
+    .addSubcommand((s) =>
+      s.setName(subName(CMD.leave)).setDescription('내 음성 모델 설정을 삭제하여 TTS 사용을 중지합니다.'),
     ),
-  new SlashCommandBuilder()
-    .setName(CMD.getModel)
-    .setDescription('현재 설정된 내 음성 모델을 확인합니다.')
-    .setContexts(InteractionContextType.Guild),
-  new SlashCommandBuilder()
-    .setName(CMD.skip)
-    .setDescription('현재 읽고 있는 TTS 를 건너뜁니다.')
-    .setContexts(InteractionContextType.Guild),
-  new SlashCommandBuilder()
-    .setName(CMD.leave)
-    .setDescription('내 음성 모델 설정을 삭제하여 TTS 사용을 중지합니다.')
-    .setContexts(InteractionContextType.Guild),
 ].map((c) => c.toJSON());
 
 // ───────────────────────── 음성 모델 저장 (amane.db) ─────────────────────────
@@ -280,7 +286,7 @@ function speak(state: VoiceState, text: () => Promise<string>, model: string): v
 // ───────────────────────── 명령어 처리 ─────────────────────────
 /** TTS 명령어면 처리하고 true, 아니면 false */
 export async function handleCommand(interaction: ChatInputCommandInteraction): Promise<boolean> {
-  const name = interaction.commandName;
+  const name = fullCommandName(interaction);
   if (!(Object.values(CMD) as string[]).includes(name)) return false;
 
   if ((name === CMD.setModel || name === CMD.getModel) && !fishApiKey()) {
@@ -335,7 +341,7 @@ export async function handleCommand(interaction: ChatInputCommandInteraction): P
     return true;
   }
 
-  // tts건너뛰기
+  // tts 건너뛰기
   const skipped = skipCurrentSpeech(interaction.guildId);
   await interaction.reply(skipped ? '읽던 TTS 를 건너뛰었습니다, 선생님.' : '현재 읽고 있는 TTS 가 없습니다, 선생님.');
   return true;

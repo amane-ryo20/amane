@@ -194,7 +194,7 @@ function scheduleMidnight(client: Client): void {
 }
 
 // ───────────────────────── 명령어 ─────────────────────────
-/** /접속시간채널 채널아이디:<ID 또는 '해제'> (관리자 전용) */
+/** /접속시간 채널 채널아이디:<ID 또는 '해제'> (관리자 전용) */
 export async function setChannel(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
     return interaction.reply({ content: '관리자만 사용할 수 있는 명령어입니다, 선생님.', flags: MessageFlags.Ephemeral });

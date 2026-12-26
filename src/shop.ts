@@ -1,4 +1,4 @@
-// 크레딧 상점: /상점구매, /상점내역, /상점설정
+// 크레딧 상점: /상점 구매, /상점 내역, /상점 설정
 // 아이템을 바꾸거나 추가하려면 아래 ITEMS 만 고치면 돼요.
 import {
   ActionRowBuilder,
@@ -65,9 +65,9 @@ function activePass(guildId: string, userId: string, roleId: string): { expires_
 
 async function passRole(ctx: Ctx): Promise<Role | string> {
   const roleId = getSettings(ctx.guildId).admin_role_id;
-  if (!roleId) return '관리자 패스로 지급할 역할이 아직 지정되지 않았습니다. 관리자 선생님께 /상점설정 을 요청해 주십시오.';
+  if (!roleId) return '관리자 패스로 지급할 역할이 아직 지정되지 않았습니다. 관리자 선생님께 /상점 설정 을 요청해 주십시오.';
   const role = await ctx.interaction.guild!.roles.fetch(roleId).catch(() => null);
-  if (!role) return '관리자 패스 역할을 찾을 수 없습니다. 관리자 선생님께 /상점설정 을 다시 요청해 주십시오.';
+  if (!role) return '관리자 패스 역할을 찾을 수 없습니다. 관리자 선생님께 /상점 설정 을 다시 요청해 주십시오.';
   if (!role.editable) {
     return '아마네가 관리자 패스 역할을 지급할 수 없습니다. (아마네의 역할이 해당 역할보다 위에 있고, 역할 관리 권한이 있어야 합니다)';
   }
@@ -154,7 +154,7 @@ export const ITEMS: Item[] = [
     async check(ctx) {
       return getSettings(ctx.guildId).ryo_user_id
         ? null
-        : '설탕 선생님이 아직 지정되지 않았습니다. 관리자 선생님께 /상점설정 을 요청해 주십시오.';
+        : '설탕 선생님이 아직 지정되지 않았습니다. 관리자 선생님께 /상점 설정 을 요청해 주십시오.';
     },
     async apply(ctx) {
       const ryo = getSettings(ctx.guildId).ryo_user_id;
@@ -289,7 +289,7 @@ function shopEmbed(credits: number): EmbedBuilder {
     .setColor(COLOR);
 }
 
-/** /상점구매 — 아이템 목록 → 고르기 → 확인 → 구매 */
+/** /상점 구매 — 아이템 목록 → 고르기 → 확인 → 구매 */
 export async function openShop(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const guildId = interaction.guildId!;
   const userId = interaction.user.id;
@@ -430,7 +430,7 @@ export async function openShop(interaction: ChatInputCommandInteraction): Promis
   return undefined;
 }
 
-/** /상점내역 — 내 크레딧, 남은 패스, 최근 구매 */
+/** /상점 내역 — 내 크레딧, 남은 패스, 최근 구매 */
 export async function showHistory(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const guildId = interaction.guildId!;
   const userId = interaction.user.id;
@@ -468,7 +468,7 @@ export async function showHistory(interaction: ChatInputCommandInteraction): Pro
   return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 }
 
-/** /상점설정 [관리자역할] [설탕] — 관리자 전용 */
+/** /상점 설정 [관리자역할] [설탕] — 관리자 전용 */
 export async function configure(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
     return interaction.reply({ content: '선생님, 이 명령어는 관리자만 사용할 수 있습니다.', flags: MessageFlags.Ephemeral });

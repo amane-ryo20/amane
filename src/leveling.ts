@@ -153,8 +153,8 @@ function addPoint(guildId: string, userId: string, amount = 1): LevelUp | null {
 
 /**
  * 레벨업 안내를 보내요.
- * - 본인이 /레벨알림 으로 껐으면 보내지 않아요. (크레딧은 그대로 받아요)
- * - /레벨채널 로 채널을 정해 두었으면 그 채널에만, 아니면 레벨이 오른 곳(채팅 채널/음성 채널 채팅)에 보내요.
+ * - 본인이 /레벨 알림 으로 껐으면 보내지 않아요. (크레딧은 그대로 받아요)
+ * - /레벨 채널 로 채널을 정해 두었으면 그 채널에만, 아니면 레벨이 오른 곳(채팅 채널/음성 채널 채팅)에 보내요.
  */
 async function announce(guild: Guild, fallback: SendableChannels | null, userId: string, up: LevelUp): Promise<void> {
   if (!up.notify) return;
@@ -164,7 +164,7 @@ async function announce(guild: Guild, fallback: SendableChannels | null, userId:
   if (fixedId) {
     const fixed = await guild.channels.fetch(fixedId).catch(() => null);
     channel = fixed?.isSendable() ? fixed : null;
-    if (!channel) console.error(`레벨업 안내 채널(${fixedId})에 보낼 수 없어요. /레벨채널 설정을 확인해 주세요.`);
+    if (!channel) console.error(`레벨업 안내 채널(${fixedId})에 보낼 수 없어요. /레벨 채널 설정을 확인해 주세요.`);
   }
   if (!channel) return;
 
@@ -258,10 +258,10 @@ export async function showCredits(interaction: ChatInputCommandInteraction): Pro
   });
 }
 
-/** /크레딧지급 한 번에 줄 수 있는 최대 크레딧 */
+/** /크레딧 지급 한 번에 줄 수 있는 최대 크레딧 */
 export const GIVE_MAX = 1_000_000;
 
-/** /크레딧지급 — 관리자가 선생님에게 크레딧을 지급해요. */
+/** /크레딧 지급 — 관리자가 선생님에게 크레딧을 지급해요. */
 export async function giveCredits(interaction: ChatInputCommandInteraction): Promise<unknown> {
   // 디스코드 쪽 권한 설정과 별개로 한 번 더 확인해요.
   if (!isAdmin(interaction)) return adminOnly(interaction);
@@ -278,7 +278,7 @@ export async function giveCredits(interaction: ChatInputCommandInteraction): Pro
 
   addCredits(guildId, user.id, amount);
   const balance = getMember(guildId, user.id).credits;
-  console.log(`[크레딧지급] ${interaction.user.tag} → ${user.tag} +${amount} (잔액 ${balance})`);
+  console.log(`[크레딧 지급] ${interaction.user.tag} → ${user.tag} +${amount} (잔액 ${balance})`);
   return interaction.reply({
     content: `<@${user.id}>선생님에게 **${amount.toLocaleString('ko-KR')} ${CURRENCY}**을(를) 지급했습니다. (보유: ${balance.toLocaleString('ko-KR')} ${CURRENCY})`,
     allowedMentions: { users: [user.id] },
@@ -311,7 +311,7 @@ export async function showRanking(interaction: ChatInputCommandInteraction): Pro
   return interaction.reply({ embeds: [embed], allowedMentions: { parse: [] } });
 }
 
-/** /레벨알림 켜기:true/false — 내 레벨업 안내를 켜고 꺼요. */
+/** /레벨 알림 켜기:true/false — 내 레벨업 안내를 켜고 꺼요. */
 export async function setNotify(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const on = interaction.options.getBoolean('켜기', true);
   const m = getMember(interaction.guildId!, interaction.user.id);
@@ -325,7 +325,7 @@ export async function setNotify(interaction: ChatInputCommandInteraction): Promi
   });
 }
 
-/** /레벨채널 채널아이디:<ID 또는 해제> — 레벨업 안내를 보낼 채널을 고정해요. (관리자) */
+/** /레벨 채널 채널아이디:<ID 또는 해제> — 레벨업 안내를 보낼 채널을 고정해요. (관리자) */
 export async function setLevelChannel(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!isAdmin(interaction)) return adminOnly(interaction);
 
@@ -371,7 +371,7 @@ export function resetPoints(guildId: string, userId: string): number {
 }
 
 /**
- * /레벨초기화 유저 | 전체 — 관리자만 쓸 수 있어요.
+ * /레벨 초기화 유저 | 전체 — 관리자만 쓸 수 있어요.
  * 포인트(레벨)와 받은 보상 기록을 0으로 만들고, 크레딧 잔액은 그대로 둬요.
  */
 export async function resetLevels(interaction: ChatInputCommandInteraction): Promise<unknown> {

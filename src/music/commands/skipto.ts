@@ -1,5 +1,5 @@
-import { InteractionContextType, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
-import { CMD, queues } from '../context';
+import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { CMD, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import type { MusicCommand } from '../types';
 import { canModifyQueue, ephemeral } from '../utils';
@@ -7,10 +7,9 @@ import { canModifyQueue, ephemeral } from '../utils';
 const OPTION = '번호';
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.skipto)
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.skipto))
     .setDescription(i18n.__('skipto.description'))
-    .setContexts(InteractionContextType.Guild)
     .addIntegerOption((option) =>
       option.setName(OPTION).setDescription(i18n.__('skipto.args.number')).setRequired(true),
     ),

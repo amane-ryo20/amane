@@ -1,6 +1,6 @@
 import move from 'array-move';
-import { InteractionContextType, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
-import { CMD, queues } from '../context';
+import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { CMD, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import type { MusicCommand } from '../types';
 import { canModifyQueue, ephemeral } from '../utils';
@@ -9,10 +9,9 @@ const FROM = '현재번호';
 const TO = '새번호';
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.move)
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.move))
     .setDescription(i18n.__('move.description'))
-    .setContexts(InteractionContextType.Guild)
     .addIntegerOption((option) =>
       option.setName(FROM).setDescription(i18n.__('move.args.movefrom')).setRequired(true),
     )

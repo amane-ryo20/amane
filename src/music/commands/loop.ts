@@ -1,14 +1,13 @@
-import { InteractionContextType, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
-import { CMD, queues } from '../context';
+import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { CMD, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import type { MusicCommand } from '../types';
 import { canModifyQueue, ephemeral, safeReply } from '../utils';
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.loop)
-    .setDescription(i18n.__('loop.description'))
-    .setContexts(InteractionContextType.Guild),
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.loop))
+    .setDescription(i18n.__('loop.description')),
   execute(interaction: ChatInputCommandInteraction) {
     const queue = queues.get(interaction.guild!.id);
     const member = interaction.guild!.members.cache.get(interaction.user.id);

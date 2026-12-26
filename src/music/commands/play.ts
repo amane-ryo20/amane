@@ -1,16 +1,15 @@
 import {
   ActionRowBuilder,
   ComponentType,
-  InteractionContextType,
   PermissionsBitField,
-  SlashCommandBuilder,
+  SlashCommandSubcommandBuilder,
   StringSelectMenuBuilder,
   type ChatInputCommandInteraction,
   type TextChannel,
   type VoiceBasedChannel,
 } from 'discord.js';
 import youtube, { type Video } from 'youtube-sr';
-import { CMD, musicCommands, queues } from '../context';
+import { CMD, musicCommands, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import { MusicQueue } from '../structs/MusicQueue';
 import { Song } from '../structs/Song';
@@ -125,10 +124,9 @@ async function searchAndPick(
 }
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.play)
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.play))
     .setDescription(i18n.__('play.description'))
-    .setContexts(InteractionContextType.Guild)
     .addStringOption((option) =>
       option.setName(OPTION).setDescription(i18n.__('play.args.song')).setRequired(true),
     ),

@@ -1,5 +1,5 @@
-import { InteractionContextType, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
-import { CMD, queues } from '../context';
+import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { CMD, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import type { Song } from '../structs/Song';
 import type { MusicCommand } from '../types';
@@ -9,10 +9,9 @@ const OPTION = '번호';
 const pattern = /^[0-9]{1,2}(\s*,\s*[0-9]{1,2})*$/;
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.remove)
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.remove))
     .setDescription(i18n.__('remove.description'))
-    .setContexts(InteractionContextType.Guild)
     .addStringOption((option) =>
       option.setName(OPTION).setDescription(i18n.__('remove.args.slot')).setRequired(true),
     ),

@@ -1,4 +1,4 @@
-// 업다운: 다른 선생님과 크레딧을 걸고 하는 1:1 승부 (/게임업다운 상대 크레딧)
+// 업다운: 다른 선생님과 크레딧을 걸고 하는 1:1 승부 (/게임 업다운 상대 크레딧)
 //
 // 1) 승부를 건 선생님이 상대와 판돈을 정해 신청 → 상대가 수락하면 두 사람의 판돈을 먼저 걷어 둬요.
 // 2) 1~20 중 기준 숫자를 공개해요.
@@ -52,7 +52,7 @@ function give(guildId: string, userId: string, amount: number): void {
   });
 }
 
-/** /게임업다운 상대:<선생님> 크레딧:<10 이상> */
+/** /게임 업다운 상대:<선생님> 크레딧:<10 이상> */
 export async function start(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const guildId = interaction.guildId!;
   const host = interaction.user; // 승부를 건 선생님

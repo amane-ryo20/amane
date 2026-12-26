@@ -1,6 +1,16 @@
 // 음악 명령어를 한곳에 모아 등록하고, 쿨다운/권한 확인 후 실행해 주는 곳이에요.
-import { Collection, MessageFlags, type ChatInputCommandInteraction, type Snowflake } from 'discord.js';
-import { musicCommands } from './context';
+import {
+  Collection,
+  InteractionContextType,
+  MessageFlags,
+  SlashCommandBuilder,
+  SlashCommandSubcommandBuilder,
+  type ChatInputCommandInteraction,
+  type RESTPostAPIChatInputApplicationCommandsJSONBody,
+  type Snowflake,
+} from 'discord.js';
+import { fullCommandName } from '../commandName';
+import { MUSIC_GROUP, musicCommands } from './context';
 import { i18n } from './i18n';
 import type { MusicCommand } from './types';
 import { checkPermissions, errMsg, MissingPermissionsException } from './utils';
@@ -41,10 +51,25 @@ const all: MusicCommand[] = [
   help,
 ];
 
-for (const command of all) musicCommands.set(command.data.name, command);
+// 음악 명령어는 /음악 하나의 하위 명령어로 묶고, /가동시간 과 /도움말 은 따로 등록해요.
+const group = new SlashCommandBuilder()
+  .setName(MUSIC_GROUP)
+  .setDescription('음악을 재생하고 대기열을 관리합니다.')
+  .setContexts(InteractionContextType.Guild);
+const standalone: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [];
+
+for (const command of all) {
+  if (command.data instanceof SlashCommandSubcommandBuilder) {
+    group.addSubcommand(command.data);
+    musicCommands.set(`${MUSIC_GROUP} ${command.data.name}`, command);
+  } else {
+    standalone.push(command.data.toJSON() as RESTPostAPIChatInputApplicationCommandsJSONBody);
+    musicCommands.set(command.data.name, command);
+  }
+}
 
 /** 디스코드에 등록할 음악 명령어 목록 */
-export const musicCommandData = all.map((c) => c.data.toJSON());
+export const musicCommandData = [group.toJSON(), ...standalone];
 
 const cooldowns = new Collection<string, Collection<Snowflake, number>>();
 
@@ -52,7 +77,8 @@ const cooldowns = new Collection<string, Collection<Snowflake, number>>();
  * 음악 명령어면 처리하고 true, 아니면 false 를 돌려줘요.
  */
 export async function handleMusicCommand(interaction: ChatInputCommandInteraction): Promise<boolean> {
-  const command = musicCommands.get(interaction.commandName);
+  const name = fullCommandName(interaction);
+  const command = musicCommands.get(name);
   if (!command) return false;
 
   const reply = (content: string) =>
@@ -61,15 +87,15 @@ export async function handleMusicCommand(interaction: ChatInputCommandInteractio
       : interaction.reply({ content, flags: MessageFlags.Ephemeral });
 
   // 쿨다운
-  if (!cooldowns.has(interaction.commandName)) cooldowns.set(interaction.commandName, new Collection());
-  const timestamps = cooldowns.get(interaction.commandName)!;
+  if (!cooldowns.has(name)) cooldowns.set(name, new Collection());
+  const timestamps = cooldowns.get(name)!;
   const cooldownMs = (command.cooldown || 1) * 1000;
   const now = Date.now();
   const last = timestamps.get(interaction.user.id);
 
   if (last && now < last + cooldownMs) {
     const timeLeft = ((last + cooldownMs - now) / 1000).toFixed(1);
-    await reply(i18n.__mf('common.cooldownMessage', { time: timeLeft, name: interaction.commandName })).catch(
+    await reply(i18n.__mf('common.cooldownMessage', { time: timeLeft, name })).catch(
       console.error,
     );
     return true;

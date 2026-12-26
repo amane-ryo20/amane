@@ -1,6 +1,6 @@
 // /프로필 : 선생님의 프로필(계정 생성일, 서버 참여일, 역할, 레벨)과 받은 후기를 보여줘요.
-// /후기   : 다른 선생님에게 후기를 남겨요. (한 사람에게 하나, 다시 쓰면 고쳐져요)
-// /후기삭제 : 내가 남긴 후기를 지워요. 메시지 관리 권한이 있으면 다른 사람이 쓴 후기도 지울 수 있어요.
+// /후기 작성   : 다른 선생님에게 후기를 남겨요. (한 사람에게 하나, 다시 쓰면 고쳐져요)
+// /후기 삭제 : 내가 남긴 후기를 지워요. 메시지 관리 권한이 있으면 다른 사람이 쓴 후기도 지울 수 있어요.
 import {
   EmbedBuilder,
   MessageFlags,
@@ -95,7 +95,7 @@ function sanitize(text: string): string {
 
 const ts = (ms: number, style: 'D' | 'R' | 'd') => `<t:${Math.floor(ms / 1000)}:${style}>`;
 
-// ───────────────────────── /후기 ─────────────────────────
+// ───────────────────────── /후기 작성 ─────────────────────────
 export async function writeReview(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const target = interaction.options.getUser('선생님', true);
   const raw = interaction.options.getString('내용', true);
@@ -120,7 +120,7 @@ export async function writeReview(interaction: ChatInputCommandInteraction): Pro
   });
 }
 
-// ───────────────────────── /후기삭제 ─────────────────────────
+// ───────────────────────── /후기 삭제 ─────────────────────────
 export async function removeReview(interaction: ChatInputCommandInteraction): Promise<unknown> {
   const target = interaction.options.getUser('선생님', true);
   const author = interaction.options.getUser('작성자') ?? interaction.user;

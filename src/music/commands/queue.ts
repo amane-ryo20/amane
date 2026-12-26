@@ -3,23 +3,21 @@ import {
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
-  InteractionContextType,
-  SlashCommandBuilder,
+  SlashCommandSubcommandBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
   type CommandInteraction,
   type Interaction,
 } from 'discord.js';
-import { CMD, queues } from '../context';
+import { CMD, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import type { Song } from '../structs/Song';
 import type { MusicCommand } from '../types';
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.queue)
-    .setDescription(i18n.__('queue.description'))
-    .setContexts(InteractionContextType.Guild),
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.queue))
+    .setDescription(i18n.__('queue.description')),
   cooldown: 5,
   async execute(interaction: ChatInputCommandInteraction) {
     const queue = queues.get(interaction.guild!.id);

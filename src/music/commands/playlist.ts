@@ -1,12 +1,11 @@
 import {
   EmbedBuilder,
-  InteractionContextType,
   PermissionsBitField,
-  SlashCommandBuilder,
+  SlashCommandSubcommandBuilder,
   type ChatInputCommandInteraction,
   type TextChannel,
 } from 'discord.js';
-import { CMD, queues } from '../context';
+import { CMD, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import { MusicQueue } from '../structs/MusicQueue';
 import { Playlist } from '../structs/Playlist';
@@ -17,10 +16,9 @@ import { ephemeral } from '../utils';
 const OPTION = '재생목록';
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.playlist)
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.playlist))
     .setDescription(i18n.__('playlist.description'))
-    .setContexts(InteractionContextType.Guild)
     .addStringOption((option) =>
       option.setName(OPTION).setDescription(i18n.__('playlist.args.playlist')).setRequired(true),
     ),

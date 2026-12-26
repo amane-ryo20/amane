@@ -21,6 +21,7 @@ import * as slot from './slot';
 import * as roulette from './roulette';
 import * as reactionRoles from './reactionRoles';
 import * as voca from './voca';
+import { fullCommandName } from './commandName';
 
 const MAX_ALARMS_PER_USER = 100;
 const CHECK_INTERVAL_MS = 5_000;
@@ -111,7 +112,7 @@ client.on('interactionCreate', async (interaction) => {
       return;
     }
 
-    // 자동완성: 알람삭제의 "알람" 항목
+    // 자동완성: 알람 삭제의 "알람" 항목
     if (interaction.isAutocomplete()) {
       const focused = interaction.options.getFocused().toLowerCase();
       const mine = store.listByUser(interaction.user.id);
@@ -137,17 +138,18 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     if (!interaction.isChatInputCommand()) return;
+    const name = fullCommandName(interaction); // 예: "알람 설정"
 
     // 음악 명령어 (/재생, /대기열 등)
     if (await handleMusicCommand(interaction)) return;
 
-    // TTS 명령어 (/음성모델설정 등)
+    // TTS 명령어 (/음성모델 설정 등)
     if (await tts.handleCommand(interaction)) return;
 
-    if (interaction.commandName === 'rtt') {
+    if (name === 'rtt') {
       return handleRtt(interaction);
     }
-    if (interaction.commandName === '핑') {
+    if (name === '핑') {
       await interaction.reply({ content: '확인 중입니다. 잠시 기다려 주십시오, 선생님.' });
       const sent = await interaction.fetchReply();
       const roundTrip = sent.createdTimestamp - interaction.createdTimestamp;
@@ -161,83 +163,83 @@ client.on('interactionCreate', async (interaction) => {
       });
     }
 
-    if (interaction.commandName === '레벨') {
+    if (name === '레벨 보기') {
       return leveling.showLevel(interaction);
     }
 
-    if (interaction.commandName === '크레딧') {
+    if (name === '크레딧 보기') {
       return leveling.showCredits(interaction);
     }
 
-    if (interaction.commandName === '크레딧지급') {
+    if (name === '크레딧 지급') {
       return leveling.giveCredits(interaction);
     }
 
-    if (interaction.commandName === '레벨알림') {
+    if (name === '레벨 알림') {
       return leveling.setNotify(interaction);
     }
 
-    if (interaction.commandName === '레벨채널') {
+    if (name === '레벨 채널') {
       return leveling.setLevelChannel(interaction);
     }
 
-    if (interaction.commandName === '게임업다운') {
+    if (name === '게임 업다운') {
       return updown.start(interaction);
     }
 
-    if (interaction.commandName === '게임슬롯머신') {
+    if (name === '게임 슬롯머신') {
       return slot.play(interaction);
     }
 
-    if (interaction.commandName === '게임러시안룰렛') {
+    if (name === '게임 러시안룰렛') {
       return roulette.start(interaction);
     }
 
-    if (interaction.commandName === '상점구매') {
+    if (name === '상점 구매') {
       return shop.openShop(interaction);
     }
 
-    if (interaction.commandName === '상점내역') {
+    if (name === '상점 내역') {
       return shop.showHistory(interaction);
     }
 
-    if (interaction.commandName === '상점설정') {
+    if (name === '상점 설정') {
       return shop.configure(interaction);
     }
 
-    if (interaction.commandName === '레벨초기화') {
+    if (name.startsWith('레벨 초기화 ')) {
       return leveling.resetLevels(interaction);
     }
 
-    if (interaction.commandName === '프로필') {
+    if (name === '프로필') {
       return profile.showProfile(interaction);
     }
 
-    if (interaction.commandName === '후기') {
+    if (name === '후기 작성') {
       return profile.writeReview(interaction);
     }
 
-    if (interaction.commandName === '후기삭제') {
+    if (name === '후기 삭제') {
       return profile.removeReview(interaction);
     }
 
-    if (interaction.commandName === '입퇴장채널') {
+    if (name === '입퇴장 채널') {
       return welcome.setChannel(interaction);
     }
 
-    if (interaction.commandName === '접속시간채널') {
+    if (name === '접속시간 채널') {
       return online.setChannel(interaction);
     }
 
-    if (interaction.commandName === '차단') {
+    if (name === '차단') {
       return ban(interaction);
     }
 
-    if (interaction.commandName === '순위') {
+    if (name === '순위') {
       return leveling.showRanking(interaction);
     }
 
-    if (interaction.commandName === '어록') {
+    if (name === '어록') {
       return quotes.show(interaction);
     }
 
@@ -245,19 +247,19 @@ client.on('interactionCreate', async (interaction) => {
       return voca.handle(interaction);
     }
 
-    if (interaction.commandName === '역할지급메세지') {
+    if (name === '역할지급 메세지') {
       return reactionRoles.setMessage(interaction);
     }
 
-    if (interaction.commandName === '역할지급이모지') {
+    if (name === '역할지급 이모지') {
       return reactionRoles.setEmoji(interaction);
     }
 
-    if (interaction.commandName === '역할지급설정') {
+    if (name === '역할지급 설정') {
       return reactionRoles.configure(interaction);
     }
 
-    if (interaction.commandName === '알람설정') {
+    if (name === '알람 설정') {
       const timeInput = interaction.options.getString('시각', true);
       const message = interaction.options.getString('메시지', true);
       const repeat = interaction.options.getBoolean('매일반복') ?? false;
@@ -291,7 +293,7 @@ client.on('interactionCreate', async (interaction) => {
       });
     }
 
-    if (interaction.commandName === '알람목록') {
+    if (name === '알람 목록') {
       const list = store.listByUser(interaction.user.id);
       if (list.length === 0) {
         return interaction.reply({ content: '설정된 알람이 없습니다, 선생님.' });
@@ -306,7 +308,7 @@ client.on('interactionCreate', async (interaction) => {
       });
     }
 
-    if (interaction.commandName === '알람삭제') {
+    if (name === '알람 삭제') {
       const id = interaction.options.getString('알람', true).trim();
       const removed = id === '__none__' ? null : store.remove(id, interaction.user.id);
       return interaction.reply({

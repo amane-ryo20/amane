@@ -1,4 +1,5 @@
 import type {
+  APIApplicationCommandSubcommandOption,
   PermissionResolvable,
   RESTPostAPIChatInputApplicationCommandsJSONBody,
   VoiceBasedChannel,
@@ -14,7 +15,7 @@ export interface MusicCommand {
   data: {
     name: string;
     description: string;
-    toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody;
+    toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody | APIApplicationCommandSubcommandOption;
   };
   // 슬래시 명령어뿐 아니라 재생 메시지의 버튼에서도 호출되므로 interaction 타입을 느슨하게 둡니다.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

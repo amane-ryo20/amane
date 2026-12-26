@@ -1,11 +1,10 @@
 import {
   EmbedBuilder,
-  InteractionContextType,
-  SlashCommandBuilder,
+  SlashCommandSubcommandBuilder,
   type ChatInputCommandInteraction,
 } from 'discord.js';
 import { splitBar } from 'string-progressbar';
-import { CMD, queues } from '../context';
+import { CMD, queues, subName } from '../context';
 import { i18n } from '../i18n';
 import type { MusicCommand } from '../types';
 import { ephemeral } from '../utils';
@@ -13,10 +12,9 @@ import { ephemeral } from '../utils';
 const hms = (seconds: number): string => new Date(seconds * 1000).toISOString().substring(11, 19);
 
 const command: MusicCommand = {
-  data: new SlashCommandBuilder()
-    .setName(CMD.nowplaying)
-    .setDescription(i18n.__('nowplaying.description'))
-    .setContexts(InteractionContextType.Guild),
+  data: new SlashCommandSubcommandBuilder()
+    .setName(subName(CMD.nowplaying))
+    .setDescription(i18n.__('nowplaying.description')),
   cooldown: 10,
   execute(interaction: ChatInputCommandInteraction) {
     const queue = queues.get(interaction.guild!.id);

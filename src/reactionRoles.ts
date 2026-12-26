@@ -1,7 +1,7 @@
 // 반응 역할: 정해 둔 메시지에 이모지 반응을 누르면 역할을 주고, (토글이면) 반응을 취소하면 역할을 회수해요.
-//   /역할지급메세지 메시지  → 역할을 줄 메시지를 정해요. (이후 /역할지급이모지, /역할지급설정 은 이 메시지에 적용)
-//   /역할지급이모지 이모지 [역할] → 이모지와 역할을 연결해요. 역할을 비우면 그 이모지 연결을 지워요.
-//   /역할지급설정 [토글] [하나만] → 반응을 취소하면 역할도 회수할지, 한 메시지에서 역할을 하나만 고르게 할지
+//   /역할지급 메세지 메시지  → 역할을 줄 메시지를 정해요. (이후 /역할지급 이모지, /역할지급 설정 은 이 메시지에 적용)
+//   /역할지급 이모지 이모지 [역할] → 이모지와 역할을 연결해요. 역할을 비우면 그 이모지 연결을 지워요.
+//   /역할지급 설정 [토글] [하나만] → 반응을 취소하면 역할도 회수할지, 한 메시지에서 역할을 하나만 고르게 할지
 import {
   EmbedBuilder,
   MessageFlags,
@@ -39,7 +39,7 @@ function db() {
         role_id    TEXT NOT NULL,
         PRIMARY KEY (message_id, emoji_key)
       );
-      -- 서버별로 지금 설정 중인 메시지 (/역할지급메세지 로 정한 것)
+      -- 서버별로 지금 설정 중인 메시지 (/역할지급 메세지 로 정한 것)
       CREATE TABLE IF NOT EXISTS reaction_role_current (
         guild_id   TEXT PRIMARY KEY,
         message_id TEXT NOT NULL
@@ -145,12 +145,12 @@ function summaryEmbed(m: RRMessage): EmbedBuilder {
         `토글: **${m.toggle ? '켜짐' : '꺼짐'}** (${m.toggle ? '반응을 취소하면 역할도 회수합니다' : '반응을 취소해도 역할은 유지됩니다'})`,
         `하나만 선택: **${m.unique_role ? '켜짐' : '꺼짐'}**${m.unique_role ? ' (다른 이모지를 누르면 이전 역할을 회수합니다)' : ''}`,
         '',
-        pairs.length ? pairs.map((p) => `${p.emoji} → <@&${p.role_id}>`).join('\n') : '연결된 이모지가 없습니다. /역할지급이모지 로 추가해 주십시오.',
+        pairs.length ? pairs.map((p) => `${p.emoji} → <@&${p.role_id}>`).join('\n') : '연결된 이모지가 없습니다. /역할지급 이모지 로 추가해 주십시오.',
       ].join('\n'),
     );
 }
 
-// ───────────────────────── /역할지급메세지 ─────────────────────────
+// ───────────────────────── /역할지급 메세지 ─────────────────────────
 export async function setMessage(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!canManage(interaction)) return ephemeral(interaction, '역할 관리 권한이 있는 선생님만 사용할 수 있습니다.');
 
@@ -198,19 +198,19 @@ export async function setMessage(interaction: ChatInputCommandInteraction): Prom
     .run(guildId, message.id);
 
   return interaction.reply({
-    content: '역할 지급 메시지로 정했습니다, 선생님. 이제 /역할지급이모지 로 이모지와 역할을 연결해 주십시오.',
+    content: '역할 지급 메시지로 정했습니다, 선생님. 이제 /역할지급 이모지 로 이모지와 역할을 연결해 주십시오.',
     embeds: [summaryEmbed(getMessage(message.id)!)],
     allowedMentions: noMention,
   });
 }
 
-// ───────────────────────── /역할지급이모지 ─────────────────────────
+// ───────────────────────── /역할지급 이모지 ─────────────────────────
 export async function setEmoji(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!canManage(interaction)) return ephemeral(interaction, '역할 관리 권한이 있는 선생님만 사용할 수 있습니다.');
 
   const guild = interaction.guild!;
   const current = getCurrent(guild.id);
-  if (!current) return ephemeral(interaction, '선생님, 먼저 /역할지급메세지 로 역할을 지급할 메시지를 정해 주십시오.');
+  if (!current) return ephemeral(interaction, '선생님, 먼저 /역할지급 메세지 로 역할을 지급할 메시지를 정해 주십시오.');
 
   const emoji = parseEmoji(interaction.options.getString('이모지', true).trim());
   if (!emoji) return ephemeral(interaction, '선생님, 이모지를 하나만 입력해 주십시오. (예: 👍 또는 서버 이모지)');
@@ -219,7 +219,7 @@ export async function setEmoji(interaction: ChatInputCommandInteraction): Promis
   const message = channel?.isTextBased() ? await channel.messages.fetch(current.message_id).catch(() => null) : null;
   if (!message) {
     removeMessage(current.message_id);
-    return ephemeral(interaction, '선생님, 역할 지급 메시지가 삭제된 것 같습니다. /역할지급메세지 로 다시 정해 주십시오.');
+    return ephemeral(interaction, '선생님, 역할 지급 메시지가 삭제된 것 같습니다. /역할지급 메세지 로 다시 정해 주십시오.');
   }
 
   const role = interaction.options.getRole('역할');
@@ -276,12 +276,12 @@ export async function setEmoji(interaction: ChatInputCommandInteraction): Promis
   });
 }
 
-// ───────────────────────── /역할지급설정 ─────────────────────────
+// ───────────────────────── /역할지급 설정 ─────────────────────────
 export async function configure(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!canManage(interaction)) return ephemeral(interaction, '역할 관리 권한이 있는 선생님만 사용할 수 있습니다.');
 
   const current = getCurrent(interaction.guildId!);
-  if (!current) return ephemeral(interaction, '선생님, 먼저 /역할지급메세지 로 역할을 지급할 메시지를 정해 주십시오.');
+  if (!current) return ephemeral(interaction, '선생님, 먼저 /역할지급 메세지 로 역할을 지급할 메시지를 정해 주십시오.');
 
   const toggle = interaction.options.getBoolean('토글');
   const unique = interaction.options.getBoolean('하나만');

@@ -1,5 +1,5 @@
 // 입장/퇴장 안내: 사람이 들어오거나 나가면 정해 둔 채널에 그 사람의 프로필을 올려요. (멘션 알림 없음)
-// /입퇴장채널 로 채널을 정하기 전에는 아무것도 올리지 않아요. (봇이 들어오고 나가는 건 알리지 않아요)
+// /입퇴장 채널 로 채널을 정하기 전에는 아무것도 올리지 않아요. (봇이 들어오고 나가는 건 알리지 않아요)
 import {
   ChannelType,
   MessageFlags,
@@ -81,7 +81,7 @@ async function announce(member: GuildMember | PartialGuildMember, joined: boolea
   }
 }
 
-// ───────────────────────── /입퇴장채널 ─────────────────────────
+// ───────────────────────── /입퇴장 채널 ─────────────────────────
 export async function setChannel(interaction: ChatInputCommandInteraction): Promise<unknown> {
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
     return interaction.reply({ content: '관리자만 사용할 수 있는 명령어입니다, 선생님.', flags: MessageFlags.Ephemeral });
